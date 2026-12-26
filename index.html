@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Etüt Takip | Soru Çözüm Atama & Ders Programı</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Etüt Takip" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --primary-light: #eff6ff;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(84px + var(--safe-bottom));
+      min-height: 100vh;
+    }
+    body.viewer-mode { padding-bottom: 28px; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+      color: #fff; padding: 12px 16px;
+      box-shadow: 0 2px 12px rgba(29, 78, 216, 0.25);
+    }
+    .topbar.viewer-theme {
+      background: linear-gradient(135deg, #0f766e, #115e59);
+    }
+    .topbar-inner {
+      max-width: 1140px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.2; }
+    .brand small { display: block; font-size: 11.5px; opacity: 0.9; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .top-btn {
+      background: rgba(255,255,255,0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.28); border-radius: 10px;
+      padding: 7px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: background 0.15s;
+    }
+    .top-btn:hover { background: rgba(255,255,255,0.26); }
+    .top-btn.install-btn { background: #10b981; border-color: #34d399; display: none; }
+    .top-btn.cloud-connected { background: rgba(16, 185, 129, 0.28); border-color: #6ee7b7; }
+    .top-btn.cloud-local { background: rgba(245, 158, 11, 0.28); border-color: #fcd34d; }
+
+    /* Cloud Status Bar */
+    .sync-bar { max-width: 1140px; margin: 10px auto 0; padding: 0 14px; }
+    .sync-bar-inner {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-size: 12.5px; box-shadow: var(--shadow);
+    }
+    .sync-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .sync-dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+    .sync-dot.off { background: #f59e0b; }
+    .sync-dot.busy { background: #3b82f6; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Admin Desktop Nav */
+    .desktop-nav {
+      display: none; max-width: 1140px; margin: 12px auto 0; padding: 0 14px; gap: 8px;
+    }
+    .desktop-nav button {
+      flex: 1; padding: 12px 14px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); font-size: 14px; font-weight: 600;
+      border-radius: 12px; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px; transition: all 0.15s;
+    }
+    .desktop-nav button.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    /* Admin Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: #ffffff; border-top: 1px solid var(--border);
+      display: flex; padding: 6px 4px calc(6px + var(--safe-bottom));
+      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+    }
+    .bottom-nav button {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 4px; font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 10px;
+    }
+    .bottom-nav button .nav-ico { font-size: 20px; line-height: 1; }
+    .bottom-nav button.active { color: var(--primary); background: var(--primary-light); }
+
+    @media (min-width: 820px) {
+      body:not(.viewer-mode) .desktop-nav { display: flex; }
+      .bottom-nav { display: none; }
+      body { padding-bottom: 32px; }
+    }
+    body.viewer-mode .desktop-nav,
+    body.viewer-mode .bottom-nav { display: none !important; }
+
+    /* Container & Panels */
+    .container { max-width: 1140px; margin: 0 auto; padding: 12px 14px 20px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 16px; font-weight: 700; margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .subtitle { font-size: 13px; color: var(--muted); margin: -6px 0 12px; }
+
+    /* Viewer Mode Switcher */
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .role-tab-btn {
+      padding: 13px 12px; border-radius: 14px; border: 2px solid var(--border);
+      background: #fff; color: #334155; font-weight: 700; font-size: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.15s; box-shadow: var(--shadow);
+    }
+    .role-tab-btn.active {
+      background: var(--teal); border-color: var(--teal); color: #fff;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.25);
+    }
+
+    .range-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .range-pill {
+      padding: 7px 12px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+      background: #fff; color: #334155; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.14s;
+    }
+    .range-pill.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .range-pill.blue-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Day Group Header for Upcoming Assignments */
+    .day-group-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; margin: 14px 0 8px; border-radius: 10px;
+      background: #e2e8f0; color: #1e293b; font-weight: 800; font-size: 13.5px;
+    }
+    .day-group-header.is-today {
+      background: #ccfbf1; color: #115e59; border: 1px solid #5eead4;
+    }
+    .day-group-header.is-tomorrow {
+      background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd;
+    }
+
+    /* Schedule Lesson Card for Teachers & Students */
+    .lesson-card {
+      border: 1.5px solid #cbd5e1; border-left: 5px solid var(--teal);
+      border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; background: #fff;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+    }
+    .lesson-card.student-accent { border-left-color: var(--primary); }
+    .lesson-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .student-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-top: 1px dashed #e2e8f0; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (min-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    label.field-label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    select, input[type="text"], input[type="url"], input[type="password"], input[type="date"], textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.75; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover { background: var(--teal-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-outline { background: #fff; color: #334155; border: 1.5px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn-block { width: 100%; padding: 13px; font-size: 15px; }
+
+    /* Alerts */
+    .alert {
+      border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.45;
+      margin-top: 12px; border: 1.5px solid transparent;
+    }
+    .alert-danger { background: var(--danger-bg); border-color: #fca5a5; color: #991b1b; }
+    .alert-warn { background: var(--warn-bg); border-color: #fcd34d; color: #92400e; }
+    .alert-success { background: var(--success-bg); border-color: #6ee7b7; color: #065f46; }
+    .alert-info { background: var(--primary-light); border-color: #bfdbfe; color: #1e40af; }
+
+    /* Chips */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .chip-ok { background: #dcfce7; color: #166534; }
+    .chip-used { background: #fee2e2; color: #991b1b; }
+    .chip-blue { background: #dbeafe; color: #1e40af; }
+    .chip-teal { background: #ccfbf1; color: #115e59; }
+    .chip-amber { background: #fef3c7; color: #92400e; }
+    .chip-gray { background: #e2e8f0; color: #475569; }
+
+    .quick-date-btn {
+      background: #fff; border: 1.5px solid #f59e0b; color: #92400e;
+      padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .quick-date-btn:hover { background: #fef3c7; }
+
+    /* Teacher Slot Cards */
+    .teacher-card {
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; background: #fafcff;
+    }
+    .teacher-card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .teacher-name { font-weight: 700; font-size: 15px; }
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+    .slot-btn {
+      padding: 10px 9px; border-radius: 10px;
+      border: 1.5px solid #86efac; background: #f0fdf4; color: #166534;
+      font-weight: 700; font-size: 13px; cursor: pointer; text-align: left;
+      transition: all 0.14s; display: flex; flex-direction: column; gap: 3px;
+    }
+    .slot-btn:hover:not(:disabled) { background: #dcfce7; }
+    .slot-btn.partial { border-color: #fbbf24; background: #fffbeb; color: #92400e; }
+    .slot-btn.partial:hover:not(:disabled) { background: #fef3c7; }
+    .slot-btn.selected {
+      background: var(--primary) !important; border-color: var(--primary) !important;
+      color: #fff !important; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3); transform: translateY(-1px);
+    }
+    .slot-btn.busy { background: #f1f5f9; border-color: #cbd5e1; color: #64748b; cursor: not-allowed; font-weight: 600; }
+    .slot-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+    .slot-cap { font-size: 11px; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,0.08); font-weight: 800; }
+    .slot-btn.selected .slot-cap { background: rgba(255,255,255,0.25); color: #fff; }
+    .slot-names { font-size: 11px; font-weight: 500; opacity: 0.9; line-height: 1.3; word-break: break-word; }
+
+    /* Availability Matrix Table */
+    .matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
+    table.matrix { width: 100%; border-collapse: collapse; min-width: 560px; }
+    table.matrix th, table.matrix td { border: 1px solid var(--border); padding: 8px 5px; text-align: center; font-size: 12.5px; }
+    table.matrix th { background: #f8fafc; font-weight: 700; color: #334155; }
+    table.matrix td.day-col { text-align: left; padding-left: 10px; font-weight: 700; background: #f8fafc; white-space: nowrap; width: 135px; }
+    .cell-toggle {
+      width: 100%; min-width: 44px; height: 38px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #94a3b8;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.12s;
+    }
+    .cell-toggle.on { background: #10b981; border-color: #059669; color: #fff; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25); }
+    .day-all-btn {
+      font-size: 11px; padding: 3px 7px; border-radius: 6px;
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; margin-left: 6px; font-weight: 600;
+    }
+    .day-all-btn:hover { background: #e2e8f0; }
+
+    /* Day Pills */
+    .day-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .day-pill {
+      padding: 7px 11px; border-radius: 9px; border: 1.5px solid #cbd5e1;
+      background: #fff; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer; user-select: none;
+    }
+    .day-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Data Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13px; }
+    table.data-table th { background: #1e293b; color: #fff; padding: 10px; text-align: left; font-weight: 600; white-space: nowrap; }
+    table.data-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    table.data-table tr:nth-child(even) td { background: #f8fafc; }
+
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      z-index: 200; display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px; max-width: 560px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .modal-close {
+      background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 8px;
+      font-size: 16px; font-weight: 700; cursor: pointer; color: #475569;
+    }
+
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 12px;
+      font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 999;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 8px; gap: 10px; flex-wrap: wrap; background: #fff;
+    }
+    .empty-state { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 14px; }
+    .admin-only { display: none; }
+    body.admin-mode .admin-only { display: block; }
+    body.admin-mode .admin-only-flex { display: inline-flex; }
+    .admin-only-flex { display: none; }
+    .viewer-only { display: block; }
+    body.admin-mode .viewer-only { display: none; }
+    .viewer-only-flex { display: inline-flex; }
+    body.admin-mode .viewer-only-flex { display: none; }
+  </style>
+</head>
+<body class="viewer-mode">
+
+  <!-- Top Bar -->
+  <header class="topbar viewer-theme" id="mainTopbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" id="brandLogoIcon">📅</div>
+        <div>
+          <h1 id="brandTitleText">Etüt Ders Programı</h1>
+          <small id="weekHeaderLabel">Atanan Soru Çözüm Dersleri</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="top-btn install-btn" id="installPwaBtn" onclick="installPWA()">📲 Kur</button>
+        <button class="top-btn" onclick="syncFromCloud(true)" title="Güncel atamaları çek">🔄 Yenile</button>
+
+        <!-- Viewer mode top buttons -->
+        <button class="top-btn viewer-only-flex" id="btnOpenAdminLogin" onclick="openAdminLoginModal()">🔐 Yönetici Girişi</button>
+
+        <!-- Admin mode top buttons -->
+        <button class="top-btn cloud-local admin-only-flex" id="cloudHeaderBtn" onclick="openCloudModal()">☁️ Bulut & Paylaş</button>
+        <button class="top-btn admin-only-flex" onclick="exportToExcel(false)">📊 Excel</button>
+        <button class="top-btn admin-only-flex" onclick="switchToViewerPreview()" title="Öğretmen ve öğrenci görünümünü gör">👁️ Kullanıcı Ekranı</button>
+        <button class="top-btn admin-only-flex" onclick="logoutAdmin()" title="Yönetici oturumunu kapat">🔒 Çıkış</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sync Status Bar -->
+  <div class="sync-bar">
+    <div class="sync-bar-inner">
+      <div id="syncStatusText">
+        <span class="sync-dot off"></span>
+        <strong>Yerel Mod:</strong> Bulut bağlantısı bekleniyor.
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-teal btn-sm admin-only-flex" id="btnCopyUserLinkQuick" style="display:none;" onclick="copyUserShareLink()">📲 Öğretmen/Öğrenci Linki</button>
+        <button class="btn btn-outline btn-sm admin-only-flex" onclick="openCloudModal()">⚙️ Bulut & PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEWER MODE (SALT-OKUNUR — TARİH SEÇMEDEN DOĞRUDAN YAKLAŞAN DERSLER)  -->
+  <!-- ===================================================================== -->
+  <main class="container viewer-only" id="viewerMain">
+
+    <!-- Yönetici önizleme dönüş çubuğu -->
+    <div id="adminPreviewBanner" class="alert alert-info" style="display:none; margin-top:0; margin-bottom:14px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span>👁️ <strong>Önizleme:</strong> Öğretmen ve öğrencilerin gördüğü salt-okunur ekranı inceliyorsunuz.</span>
+      <button class="btn btn-primary btn-sm" onclick="returnToAdminPanel()">⬅️ Yönetici Paneline Dön</button>
+    </div>
+
+    <!-- Rol sekmeleri (Öğretmene özel kilitli link gelmediyse görünür) -->
+    <div class="role-tabs" id="viewerRoleTabs">
+      <button class="role-tab-btn active" id="vTabTeacher" onclick="setViewerRole('teacher')">👩‍🏫 Öğretmenim — Derslerim</button>
+      <button class="role-tab-btn" id="vTabStudent" onclick="setViewerRole('student')">🎓 Öğrenciyim — Etütüm</button>
+    </div>
+
+    <!-- ÖĞRETMEN GÖRÜNÜMÜ (VARSAYILAN: TARİH SEÇMEDEN TÜM YAKLAŞAN ATAMALAR) -->
+    <div id="viewerTeacherPane">
+      <div class="card">
+        <div class="card-title">
+          <span id="viewerTeacherHeading">👩‍🏫 Yaklaşan Soru Çözüm Derslerim</span>
+          <span class="chip chip-teal" id="viewerTeacherCountChip">0 ders</span>
+        </div>
+
+        <div id="viewerTeacherSelectWrap" style="margin-bottom: 10px;">
+          <label class="field-label" for="viewerTeacherSelect">Öğretmen Adınızı Seçin (Cihazınız Hatırlar)</label>
+          <select id="viewerTeacherSelect" onchange="onViewerTeacherChange()"></select>
+        </div>
+
+        <div class="range-pills">
+          <button class="range-pill active" id="pillUpcoming" onclick="setViewerRange('upcoming')">📌 Yaklaşan Atamalarım</button>
+          <button class="range-pill" id="pillToday" onclick="setViewerRange('today')">📅 Sadece Bugün</button>
+          <button class="range-pill" id="pillWeek" onclick="setViewerRange('week')">🗓️ Bu Hafta</button>
+          <button class="range-pill" id="pillAll" onclick="setViewerRange('all')">📋 Tümü (Geçmiş Dahil)</button>
+          <button class="range-pill" id="pillSelected" onclick="setViewerRange('date')">🔎 Tarih Seç</button>
+        </div>
+
+        <!-- Tarih kutusu sadece 'Tarih Seç' seçildiğinde açılır, kalabalık yapmaz -->
+        <div id="viewerDatePickerWrap" style="display:none; margin-top: 10px;">
+          <label class="field-label" for="viewerDate">İncelemek İstediğiniz Tarihi Seçin</label>
+          <input type="date" id="viewerDate" onchange="onViewerDateChange()" />
+        </div>
+      </div>
+
+      <div id="viewerTeacherScheduleList"></div>
+    </div>
+
+    <!-- ÖĞRENCİ GÖRÜNÜMÜ (VARSAYILAN: TARİH SEÇMEDEN TÜM YAKLAŞAN ETÜTLER) -->
+    <div id="viewerStudentPane" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <span>🎓 Bana Atanan Soru Çözüm Etütleri</span>
+          <span class="chip chip-blue" id="viewerStudentCountBadge">0 etüt</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="viewerStudentClass">Sınıfınızı Seçin</label>
+            <select id="viewerStudentClass" onchange="onViewerStudentClassChange()"></select>
+          </div>
+          <div>
+            <label class="field-label" for="viewerStudentSelect">Adınızı Seçin</label>
+            <select id="viewerStudentSelect" onchange="onViewerStudentChange()"></select>
+          </div>
+        </div>
+
+        <div class="range-pills">
+          <button class="range-pill blue-pill active" id="sPillUpcoming" onclick="setStudentRange('upcoming')">📌 Yaklaşan Etütlerim</button>
+          <button class="range-pill blue-pill" id="sPillWeek" onclick="setStudentRange('week')">🗓️ Bu Hafta</button>
+          <button class="range-pill blue-pill" id="sPillAll" onclick="setStudentRange('all')">📋 Tümü</button>
+        </div>
+
+        <div id="viewerStudentWeeklyBadges" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="viewerStudentScheduleList"></div>
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- ADMIN MODE (YÖNETİCİ PANELİ — TAM YETKİ)                              -->
+  <!-- ===================================================================== -->
+  <nav class="desktop-nav">
+    <button class="active" data-tab="tab-assign" onclick="switchTab('tab-assign')">📝 Talep & Atama</button>
+    <button data-tab="tab-teachers" onclick="switchTab('tab-teachers')">👩‍🏫 Öğretmen & 1–8 Ders</button>
+    <button data-tab="tab-classes" onclick="switchTab('tab-classes')">🏫 Sınıflar & Öğrenciler</button>
+    <button data-tab="tab-records" onclick="switchTab('tab-records')">📊 Kayıtlar & Excel</button>
+  </nav>
+
+  <main class="container admin-only" id="adminMain">
+
+    <!-- TAB 1: TALEP VE ATAMA -->
+    <section id="tab-assign" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>📝 Yeni Soru Çözüm Talebi Oluştur</span>
+          <span class="chip chip-blue" id="selectedWeekBadge">Hafta</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="selClass">1. Sınıf Seçin</label>
+            <select id="selClass" onchange="onClassChange()"></select>
+          </div>
+          <div>
+            <label class="field-label" for="selStudent">2. Öğrenci Seçin</label>
+            <select id="selStudent" onchange="refreshAssignmentView()"></select>
+          </div>
+          <div>
+            <label class="field-label" for="selDate">3. Etüt Tarihi Seçin</label>
+            <input type="date" id="selDate" onchange="refreshAssignmentView()" />
+          </div>
+          <div>
+            <label class="field-label" for="selSubject">4. Ders Seçin</label>
+            <select id="selSubject" onchange="refreshAssignmentView()"></select>
+          </div>
+        </div>
+
+        <div id="studentWeeklyStatusBox" style="margin-top: 12px;"></div>
+        <div id="etutDayAlertBox"></div>
+        <div id="duplicateAlertBox"></div>
+      </div>
+
+      <!-- Müsait Öğretmenler ve 1-8 Ders Saatleri -->
+      <div class="card">
+        <div class="card-title">
+          <span>👩‍🏫 Müsait Öğretmenler ve Ders Saatleri (1–8. Ders)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="chip chip-amber" id="capBadge">Kapasite: 4 Öğrenci/Ders</span>
+            <span class="chip chip-gray" id="selectedDayChip">-</span>
+          </div>
+        </div>
+        <p class="subtitle">Her öğretmen 1 ders saatinde en fazla <strong id="capInlineNum">4</strong> öğrenci alabilir. Yeşil (boş) veya sarı (yer var) kutucuğa dokunun.</p>
+
+        <div id="availableTeachersContainer"></div>
+        <div id="selectedSlotDetailBox"></div>
+
+        <div style="margin-top: 14px;">
+          <label class="field-label" for="assignNote">Not / Konu (İsteğe Bağlı)</label>
+          <input type="text" id="assignNote" placeholder="Örn: Üslü ifadeler 15 soru, deneme analizi..." />
+        </div>
+
+        <div style="margin-top: 14px;">
+          <button id="btnAssignSubmit" class="btn btn-primary btn-block" onclick="submitAssignment()" disabled>
+            ✅ Soru Çözüm Ata
+          </button>
+        </div>
+      </div>
+
+      <!-- Seçili Günün Özeti -->
+      <div class="card">
+        <div class="card-title">
+          <span>📅 Seçili Günün Atamaları</span>
+          <span class="chip chip-blue" id="todayCountChip">0 kayıt</span>
+        </div>
+        <div id="daySummaryList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ÖĞRETMENLER VE 1-8 DERS MATRİSİ -->
+    <section id="tab-teachers" class="tab-panel">
+      <div class="card">
+        <div class="card-title">➕ Yeni Öğretmen Ekle</div>
+        <div class="grid-3">
+          <div>
+            <label class="field-label">Öğretmen Adı Soyadı</label>
+            <input type="text" id="newTeacherName" placeholder="Örn: Ahmet Yılmaz" />
+          </div>
+          <div>
+            <label class="field-label">Branşı (Dersi)</label>
+            <select id="newTeacherSubject"></select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary btn-block" onclick="addTeacher()">➕ Öğretmen Ekle</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🗓️ Haftalık 1–8 Ders Müsaitlik Matrisi</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label style="font-size:12.5px; font-weight:700; color:#475569;">Ders Başına Kontenjan:</label>
+            <select id="maxSlotCapacitySelect" style="width:auto; padding:6px 10px; font-size:13px;" onchange="changeMaxCapacity()">
+              <option value="1">1 Öğrenci</option>
+              <option value="2">2 Öğrenci</option>
+              <option value="3">3 Öğrenci</option>
+              <option value="4" selected>4 Öğrenci</option>
+              <option value="5">5 Öğrenci</option>
+              <option value="6">6 Öğrenci</option>
+            </select>
+          </div>
+        </div>
+        <p class="subtitle">Kutucuklara dokunduğunuzda değişiklikler otomatik kaydedilir ve buluta aktarılır.</p>
+
+        <div class="grid-2" style="margin-bottom: 14px; align-items: end;">
+          <div>
+            <label class="field-label">Düzenlenecek Öğretmen</label>
+            <select id="matrixTeacherSelect" onchange="renderTeacherMatrix()"></select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-teal btn-sm" onclick="copySelectedTeacherDirectLink()">🔗 Bu Öğretmene Özel Link</button>
+            <button class="btn btn-outline btn-sm" onclick="toggleAllTeacherSlots(true)">✅ Tümünü Aç</button>
+            <button class="btn btn-outline btn-sm" onclick="toggleAllTeacherSlots(false)">🧹 Temizle</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelectedTeacher()">🗑️ Sil</button>
+          </div>
+        </div>
+
+        <div id="teacherMatrixArea"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SINIFLAR, ETÜT GÜNLERİ VE ÖĞRENCİLER -->
+    <section id="tab-classes" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🏫 Sınıf ve Etüt Günleri Tanımla</div>
+          <label class="field-label">Sınıf Adı</label>
+          <input type="text" id="newClassName" placeholder="Örn: 801, 802, 701..." style="margin-bottom:10px;" />
+
+          <label class="field-label">Bu Sınıfın Etüt Günlerini Seçin</label>
+          <div class="day-pills" id="newClassDays"></div>
+
+          <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="addClass()">➕ Sınıfı Kaydet</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📘 Ders Listesi</div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="newSubjectInput" placeholder="Yeni ders adı (Örn: Din Kültürü)" />
+            <button class="btn btn-primary" onclick="addSubject()">Ekle</button>
+          </div>
+          <div class="chip-row" id="subjectListArea"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Kayıtlı Sınıflar ve Etüt Günleri</div>
+        <p class="subtitle">Sınıfların etüt günlerine tıklayarak anında değiştirebilirsiniz.</p>
+        <div id="classListArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎓 Öğrenci Listesi Yönetimi (Tekli veya Toplu Ekleme)</div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Sınıf Seçin</label>
+            <select id="manageStudentClass" onchange="renderStudentList()"></select>
+
+            <label class="field-label" style="margin-top:10px;">Öğrenci Ekle (Her satıra 1 öğrenci yazıp toplu yapıştırabilirsiniz)</label>
+            <textarea id="bulkStudentInput" rows="4" placeholder="Ali Kaya&#10;Zeynep Demir&#10;Mehmet Şahin"></textarea>
+            <button class="btn btn-success btn-block" style="margin-top:8px;" onclick="addBulkStudents()">➕ Öğrencileri Ekle</button>
+          </div>
+          <div>
+            <label class="field-label" id="studentListHeader">Kayıtlı Öğrenciler</label>
+            <div id="studentListArea" style="max-height: 290px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KAYITLAR VE EXCEL -->
+    <section id="tab-records" class="tab-panel">
+      <div class="grid-4" style="margin-bottom: 14px;">
+        <div class="stat-box">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-lbl">Toplam Talep</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statThisWeek">0</div>
+          <div class="stat-lbl">Bu Hafta</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statStudents">0</div>
+          <div class="stat-lbl">Kayıtlı Öğrenci</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statTeachers">0</div>
+          <div class="stat-lbl">Öğretmen</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📊 Soru Çözüm Kayıtları & Excel Aktarım</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="exportToExcel(true)">📥 Filtreli Excel (.xlsx)</button>
+            <button class="btn btn-primary btn-sm" onclick="exportToExcel(false)">📥 Tümünü Excel İndir</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 12px;">
+          <div>
+            <label class="field-label">Sınıf Filtresi</label>
+            <select id="filterClass" onchange="renderRecordsTable()"></select>
+          </div>
+          <div>
+            <label class="field-label">Ders Filtresi</label>
+            <select id="filterSubject" onchange="renderRecordsTable()"></select>
+          </div>
+          <div>
+            <label class="field-label">Öğretmen Filtresi</label>
+            <select id="filterTeacher" onchange="renderRecordsTable()"></select>
+          </div>
+          <div>
+            <label class="field-label">Öğrenci Ara</label>
+            <input type="text" id="filterSearch" placeholder="İsim yazın..." oninput="renderRecordsTable()" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hafta</th>
+                <th>Tarih / Gün</th>
+                <th>Saat</th>
+                <th>Sınıf</th>
+                <th>Öğrenci</th>
+                <th>Ders</th>
+                <th>Öğretmen</th>
+                <th>Not</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Veri Yönetimi & Yedekleme</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="downloadBackup()">💾 JSON Yedek İndir</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('backupInput').click()">📂 JSON Yedek Yükle</button>
+          <input type="file" id="backupInput" accept=".json" style="display:none" onchange="restoreBackup(event)" />
+          <button class="btn btn-danger btn-sm" onclick="clearOnlyRequests()">🧹 Sadece Talepleri Temizle</button>
+          <button class="btn btn-danger btn-sm" onclick="resetToDemo()">🔄 Örnek Verilere Sıfırla</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Admin Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="active" data-tab="tab-assign" onclick="switchTab('tab-assign')">
+      <span class="nav-ico">📝</span>
+      <span>Atama</span>
+    </button>
+    <button data-tab="tab-teachers" onclick="switchTab('tab-teachers')">
+      <span class="nav-ico">👩‍🏫</span>
+      <span>Öğretmen</span>
+    </button>
+    <button data-tab="tab-classes" onclick="switchTab('tab-classes')">
+      <span class="nav-ico">🏫</span>
+      <span>Sınıf/Öğr.</span>
+    </button>
+    <button data-tab="tab-records" onclick="switchTab('tab-records')">
+      <span class="nav-ico">📊</span>
+      <span>Excel</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: YÖNETİCİ GİRİŞİ (PIN) -->
+  <div id="adminLoginModal" class="modal-backdrop" onclick="if(event.target===this) closeAdminLoginModal()">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-head">
+        <h2>🔐 Yönetici Girişi</h2>
+        <button class="modal-close" onclick="closeAdminLoginModal()">✕</button>
+      </div>
+      <p style="font-size:13.5px; color:#475569; margin-top:0; line-height:1.5;">
+        Atama yapmak, sınıf/öğretmen düzenlemek ve Excel raporu almak için yönetici PIN şifresini girin.
+      </p>
+      <label class="field-label" for="adminPinInput">Yönetici PIN Şifresi</label>
+      <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Varsayılan ilk şifre: 1234" onkeydown="if(event.key==='Enter') submitAdminLogin()" />
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:#334155; cursor:pointer;">
+        <input type="checkbox" id="rememberAdminChk" checked style="width:auto;" />
+        Bu cihazda yönetici oturumumu hatırla
+      </label>
+
+      <div id="adminLoginErr" class="alert alert-danger" style="display:none; margin-top:10px;"></div>
+
+      <button class="btn btn-primary btn-block" style="margin-top:14px;" id="btnSubmitPin" onclick="submitAdminLogin()">🔓 Yönetici Panelini Aç</button>
+      <p style="font-size:12px; color:#64748b; margin-bottom:0; margin-top:10px; text-align:center;">
+        İlk kurulumda varsayılan şifre <strong>1234</strong>'tür. Giriş yaptıktan sonra <strong>☁️ Bulut & Paylaş</strong> menüsünden değiştirebilirsiniz.
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BULUT BAĞLANTISI, PAYLAŞIM LİNKLERİ VE PIN DEĞİŞTİRME -->
+  <div id="cloudModal" class="modal-backdrop" onclick="if(event.target===this) closeCloudModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>☁️ Bulut, Paylaşım Linkleri & Yönetici PIN</h2>
+        <button class="modal-close" onclick="closeCloudModal()">✕</button>
+      </div>
+
+      <label class="field-label" for="cloudUrlInput">Google Apps Script Web Uygulaması URL'si</label>
+      <input type="url" id="cloudUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;" onclick="connectCloudUrl()">☁️ Bağlan ve Eşitle</button>
+        <button class="btn btn-outline" onclick="disconnectCloud()">🔌 Kes</button>
+      </div>
+
+      <div id="cloudConnectedExtras" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="font-size:13.5px; font-weight:700; color:#0f172a; margin-bottom:8px;">📲 Kullanıcı Paylaşım Linkleri (Otomatik Bulut Bağlantılı)</div>
+        <button class="btn btn-teal btn-block" onclick="copyUserShareLink()">👁️ Öğretmen & Öğrenci Linkini Kopyala (Salt-Okunur)</button>
+        <p style="font-size:12px; color:#64748b; margin:5px 0 10px;">Bu linkle giren öğretmen ve öğrenciler tarih seçmeden doğrudan yaklaşan derslerini görür; değişiklik yapamazlar.</p>
+
+        <button class="btn btn-outline btn-block btn-sm" onclick="copyAdminShareLink()">🔐 Atama Yapacak Yönetici Öğretmen İçin Link Kopyala</button>
+        <p style="font-size:12px; color:#64748b; margin:4px 0 10px;">Bu linki ve aşağıdaki PIN şifresini verdiğiniz öğretmen kendi telefonundan atama yapabilir.</p>
+
+        <button class="btn btn-outline btn-block btn-sm" onclick="forcePushLocalToCloud()">⬆️ Bu Cihazdaki Veriyi Bulutun Üzerine Yaz</button>
+      </div>
+
+      <!-- Yönetici PIN Değiştirme -->
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="font-size:13.5px; font-weight:700; color:#0f172a; margin-bottom:8px;">🔑 Yönetici PIN Şifresini Değiştir</div>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="newAdminPinInput" inputmode="numeric" placeholder="Yeni PIN (en az 4 hane)" />
+          <button class="btn btn-primary" onclick="changeAdminPin()">Kaydet</button>
+        </div>
+        <p style="font-size:12px; color:#64748b; margin:6px 0 0;">Bulut bağlıysa yeni PIN sunucuya kaydedilir ve tüm cihazlarda anında geçerli olur.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+// İSTEĞE BAĞLI: Google Apps Script (/exec) adresinizi tırnak içine yazarsanız
+// GitHub'a yüklediğinizde tüm cihazlar ekstra ?api= uzantısı olmadan otomatik bağlanır:
+const DEFAULT_CLOUD_URL = "";
+
+const STORAGE_KEY = 'etut_merkezi_pwa_v2';
+const CLOUD_URL_KEY = 'etut_merkezi_cloud_api_url';
+const ADMIN_PIN_KEY = 'etut_merkezi_admin_pin_local';
+const ADMIN_SESSION_KEY = 'etut_merkezi_admin_unlocked';
+const VIEWER_PREF_KEY = 'etut_merkezi_viewer_prefs';
+
+const DAYS = [
+  { id: 1, name: 'Pazartesi', short: 'Pzt' },
+  { id: 2, name: 'Salı', short: 'Sal' },
+  { id: 3, name: 'Çarşamba', short: 'Çar' },
+  { id: 4, name: 'Perşembe', short: 'Per' },
+  { id: 5, name: 'Cuma', short: 'Cum' },
+  { id: 6, name: 'Cumartesi', short: 'Cmt' },
+  { id: 0, name: 'Pazar', short: 'Paz' }
+];
+const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+let state = null;
+let selectedSlot = null;
+let newClassSelectedDays = [1, 3];
+let deferredPrompt = null;
+
+// Role & Cloud State
+let cloudUrl = '';
+let isAdmin = false;
+let isPreviewingViewer = false;
+let activeAdminPin = '';
+let isSyncing = false;
+let lastSyncTime = null;
+let configSaveTimer = null;
+let autoPollTimer = null;
+
+// Viewer State — DEFAULT: 'upcoming' so teachers & students see assignments immediately without picking a date
+let viewerRole = 'teacher';      // 'teacher' | 'student'
+let viewerRange = 'upcoming';    // 'upcoming' | 'today' | 'week' | 'all' | 'date'
+let studentRange = 'upcoming';   // 'upcoming' | 'week' | 'all'
+let lockedTeacherId = null;
+
+function createDefaultState() {
+  return {
+    maxStudentsPerSlot: 4,
+    subjects: ['Türkçe', 'Matematik', 'Fen Bilimleri', 'İngilizce', 'İnkılap Tarihi'],
+    classes: [
+      { id: 'c801', name: '801', etutDays: [1, 3] },
+      { id: 'c802', name: '802', etutDays: [2, 4] },
+      { id: 'c701', name: '701', etutDays: [3, 5] }
+    ],
+    students: [
+      { id: 's1', classId: 'c801', name: 'Ahmet Eren Yılmaz' },
+      { id: 's2', classId: 'c801', name: 'Elif Naz Kaya' },
+      { id: 's3', classId: 'c801', name: 'Kerem Demir' },
+      { id: 's4', classId: 'c801', name: 'Beren Su Yıldız' },
+      { id: 's5', classId: 'c801', name: 'Yusuf Emir Kara' },
+      { id: 's6', classId: 'c802', name: 'Zeynep Su Arslan' },
+      { id: 's7', classId: 'c802', name: 'Mert Can Aydın' },
+      { id: 's8', classId: 'c701', name: 'Defne Çelik' }
+    ],
+    teachers: [
+      {
+        id: 't1', name: 'Murat Hoca', subject: 'Fen Bilimleri',
+        availability: { 1: [1,2,3,5,6], 2: [2,3,4,7], 3: [1,2,5,6,8], 4: [3,4,5], 5: [1,2,3] }
+      },
+      {
+        id: 't2', name: 'Ayşe Hoca', subject: 'Matematik',
+        availability: { 1: [2,3,4,6,7], 2: [1,2,5,6], 3: [1,3,4,7,8], 4: [2,3,6,7], 5: [4,5,6] }
+      },
+      {
+        id: 't3', name: 'Mehmet Hoca', subject: 'Matematik',
+        availability: { 1: [1,5,6,8], 2: [3,4,7,8], 3: [2,5,6], 4: [1,4,5,8] }
+      },
+      {
+        id: 't4', name: 'Fatma Hoca', subject: 'Türkçe',
+        availability: { 1: [1,2,4,5], 2: [1,3,4,6], 3: [2,3,5,6,7], 4: [1,2,5,6], 5: [2,3,4] }
+      },
+      {
+        id: 't5', name: 'Selin Hoca', subject: 'İngilizce',
+        availability: { 1: [3,4,5], 2: [2,3,4], 3: [4,5,6], 4: [2,3] }
+      }
+    ],
+    requests: []
+  };
+}
+
+function getMaxCap() {
+  return Number(state && state.maxStudentsPerSlot) || 4;
+}
+
+function getLocalStoredPin() {
+  return localStorage.getItem(ADMIN_PIN_KEY) || '1234';
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.classes && parsed.teachers && parsed.students) {
+        if (!parsed.maxStudentsPerSlot) parsed.maxStudentsPerSlot = 4;
+        state = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  state = createDefaultState();
+  saveLocalState();
+}
+
+function saveLocalState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ================= ROLE & AUTH MANAGEMENT =================
+function applyRoleUI() {
+  const body = document.body;
+  const topbar = document.getElementById('mainTopbar');
+  const titleEl = document.getElementById('brandTitleText');
+  const logoEl = document.getElementById('brandLogoIcon');
+  const previewBanner = document.getElementById('adminPreviewBanner');
+
+  if (isAdmin && !isPreviewingViewer) {
+    body.classList.remove('viewer-mode');
+    body.classList.add('admin-mode');
+    topbar.classList.remove('viewer-theme');
+    titleEl.textContent = 'Etüt Yönetici Paneli';
+    logoEl.textContent = '📚';
+    previewBanner.style.display = 'none';
+    populateAssignSelects();
+    rerenderActiveAdminTab();
+  } else {
+    body.classList.remove('admin-mode');
+    body.classList.add('viewer-mode');
+    topbar.classList.add('viewer-theme');
+    titleEl.textContent = 'Etüt Ders Programı';
+    logoEl.textContent = '📅';
+    previewBanner.style.display = (isAdmin && isPreviewingViewer) ? 'flex' : 'none';
+    renderViewerAll();
+  }
+  updateCloudUI();
+}
+
+function openAdminLoginModal() {
+  if (isAdmin) {
+    isPreviewingViewer = false;
+    applyRoleUI();
+    return;
+  }
+  document.getElementById('adminPinInput').value = '';
+  document.getElementById('adminLoginErr').style.display = 'none';
+  document.getElementById('adminLoginModal').classList.add('open');
+  setTimeout(() => document.getElementById('adminPinInput').focus(), 80);
+}
+
+function closeAdminLoginModal() {
+  document.getElementById('adminLoginModal').classList.remove('open');
+}
+
+async function submitAdminLogin() {
+  const pin = document.getElementById('adminPinInput').value.trim();
+  const remember = document.getElementById('rememberAdminChk').checked;
+  const errEl = document.getElementById('adminLoginErr');
+  const btn = document.getElementById('btnSubmitPin');
+
+  if (!pin) {
+    errEl.textContent = 'Lütfen PIN şifresini girin.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '⏳ Kontrol ediliyor...';
+
+  try {
+    let valid = false;
+    if (cloudUrl) {
+      try {
+        const res = await fetch(cloudUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verifyPin', adminPin: pin })
+        });
+        const data = await res.json();
+        if (data && data.valid === true) {
+          valid = true;
+          if (data.state) {
+            state = data.state;
+            saveLocalState();
+          }
+        } else if (data && data.error && data.error.indexOf('Bilinmeyen işlem') !== -1) {
+          valid = (pin === getLocalStoredPin());
+        } else {
+          valid = false;
+        }
+      } catch (e) {
+        valid = (pin === getLocalStoredPin());
+      }
+    } else {
+      valid = (pin === getLocalStoredPin());
+    }
+
+    if (!valid) {
+      errEl.textContent = '❌ Hatalı yönetici PIN şifresi!';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    activeAdminPin = pin;
+    isAdmin = true;
+    isPreviewingViewer = false;
+    if (remember) localStorage.setItem(ADMIN_SESSION_KEY, pin);
+    else localStorage.removeItem(ADMIN_SESSION_KEY);
+    closeAdminLoginModal();
+    applyRoleUI();
+    showToast('🔓 Yönetici paneline giriş yapıldı.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔓 Yönetici Panelini Aç';
+  }
+}
+
+function switchToViewerPreview() {
+  isPreviewingViewer = true;
+  applyRoleUI();
+}
+
+function returnToAdminPanel() {
+  isPreviewingViewer = false;
+  applyRoleUI();
+}
+
+function logoutAdmin() {
+  if (!confirm('Yönetici oturumu kapatılıp salt-okunur kullanıcı ekranına geçilsin mi?')) return;
+  isAdmin = false;
+  isPreviewingViewer = false;
+  activeAdminPin = '';
+  localStorage.removeItem(ADMIN_SESSION_KEY);
+  applyRoleUI();
+  showToast('🔒 Yönetici oturumu kapatıldı.');
+}
+
+async function changeAdminPin() {
+  const newPin = document.getElementById('newAdminPinInput').value.trim();
+  if (newPin.length < 4) return showToast('❌ Yeni PIN en az 4 karakter olmalıdır.');
+  if (cloudUrl) {
+    const res = await cloudPost({ action: 'changePin', newPin, fallbackState: state }, 'Yeni PIN buluta kaydediliyor...');
+    if (!res.ok && res.error && res.error.indexOf('Bilinmeyen işlem') === -1) {
+      return showToast('❌ PIN güncellenemedi: ' + res.error);
+    }
+  }
+  localStorage.setItem(ADMIN_PIN_KEY, newPin);
+  activeAdminPin = newPin;
+  if (localStorage.getItem(ADMIN_SESSION_KEY)) localStorage.setItem(ADMIN_SESSION_KEY, newPin);
+  document.getElementById('newAdminPinInput').value = '';
+  showToast('🔑 Yönetici PIN şifresi başarıyla güncellendi!');
+}
+
+// ================= CLOUD SYNC ENGINE =================
+function extractApiUrl(rawInput) {
+  const txt = (rawInput || '').trim();
+  if (!txt) return '';
+  try {
+    const u = new URL(txt);
+    const embedded = u.searchParams.get('api');
+    if (embedded && embedded.startsWith('https://script.google.com/')) return embedded;
+  } catch (e) {}
+  return txt;
+}
+
+function initFromUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  const paramApi = params.get('api');
+  if (paramApi && paramApi.startsWith('https://script.google.com/')) {
+    cloudUrl = paramApi.trim();
+    localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+  } else if (DEFAULT_CLOUD_URL && DEFAULT_CLOUD_URL.startsWith('https://script.google.com/')) {
+    cloudUrl = DEFAULT_CLOUD_URL.trim();
+  } else {
+    cloudUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+  }
+
+  const mode = params.get('mode');
+  const tid = params.get('tid');
+
+  if (mode === 'teacher' && tid) {
+    lockedTeacherId = tid;
+    viewerRole = 'teacher';
+    isAdmin = false;
+    document.getElementById('viewerRoleTabs').style.display = 'none';
+    document.getElementById('viewerTeacherSelectWrap').style.display = 'none';
+  } else if (mode === 'user' || mode === 'student' || mode === 'teacher') {
+    if (mode === 'student') viewerRole = 'student';
+    if (mode === 'teacher') viewerRole = 'teacher';
+    isAdmin = false;
+  } else {
+    const savedPin = localStorage.getItem(ADMIN_SESSION_KEY);
+    if (savedPin) {
+      isAdmin = true;
+      activeAdminPin = savedPin;
+    } else {
+      isAdmin = false;
+    }
+  }
+}
+
+function updateCloudUI(statusNote) {
+  const btn = document.getElementById('cloudHeaderBtn');
+  const textEl = document.getElementById('syncStatusText');
+  const quickShareBtn = document.getElementById('btnCopyUserLinkQuick');
+  const extras = document.getElementById('cloudConnectedExtras');
+
+  if (!cloudUrl) {
+    if (btn) { btn.className = 'top-btn cloud-local admin-only-flex'; btn.textContent = '☁️ Bulut Bağla'; }
+    if (quickShareBtn) quickShareBtn.style.display = 'none';
+    if (extras) extras.style.display = 'none';
+    textEl.innerHTML = isAdmin
+      ? `<span class="sync-dot off"></span><strong>Yerel Mod:</strong> Ortak kullanım için sağ üstten <strong>☁️ Bulut Bağla</strong> butonuna dokunun.`
+      : `<span class="sync-dot off"></span><strong>Yerel Görünüm:</strong> Yönetici henüz ortak bulut bağlantısını paylaşmamış.`;
+    return;
+  }
+
+  if (btn) {
+    btn.className = 'top-btn cloud-connected admin-only-flex';
+    btn.textContent = isSyncing ? '⏳ Eşitleniyor' : '☁️ Bulut & Paylaş';
+  }
+  if (quickShareBtn) quickShareBtn.style.display = (isAdmin && !isPreviewingViewer) ? 'inline-flex' : 'none';
+  if (extras) extras.style.display = 'block';
+
+  if (isSyncing) {
+    textEl.innerHTML = `<span class="sync-dot busy"></span><strong>Güncelleniyor...</strong> ${statusNote || ''}`;
+  } else {
+    const timeStr = lastSyncTime ? lastSyncTime.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-';
+    textEl.innerHTML = `<span class="sync-dot on"></span><strong>Canlı Bağlantı Aktif</strong> • Son güncelleme: <strong>${timeStr}</strong>`;
+  }
+}
+
+async function cloudPost(payload, note) {
+  if (!cloudUrl) return { ok: true, localOnly: true };
+  isSyncing = true;
+  updateCloudUI(note || 'Kaydediliyor...');
+  try {
+    const bodyObj = Object.assign({}, payload, { adminPin: activeAdminPin || getLocalStoredPin() });
+    const res = await fetch(cloudUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(bodyObj)
+    });
+    const data = await res.json();
+    if (data && data.state) {
+      state = data.state;
+      if (!state.maxStudentsPerSlot) state.maxStudentsPerSlot = 4;
+      saveLocalState();
+      lastSyncTime = new Date();
+    }
+    return data;
+  } catch (err) {
+    return { ok: false, error: 'Buluta ulaşılamadı. İnternet bağlantınızı kontrol edin.' };
+  } finally {
+    isSyncing = false;
+    updateCloudUI();
+  }
+}
+
+async function syncFromCloud(showFeedback) {
+  if (!cloudUrl) {
+    if (showFeedback) showToast('ℹ️ Bulut bağlı değil.');
+    return;
+  }
+  if (isSyncing) return;
+  isSyncing = true;
+  updateCloudUI('Güncel dersler çekiliyor...');
+  try {
+    const sep = cloudUrl.includes('?') ? '&' : '?';
+    const res = await fetch(`${cloudUrl}${sep}_t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Bilinmeyen hata');
+
+    if (data.empty) {
+      if (isAdmin) {
+        const pushRes = await fetch(cloudUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'replaceFullState', state: state, adminPin: activeAdminPin || getLocalStoredPin() })
+        });
+        const pushData = await pushRes.json();
+        if (pushData.ok) {
+          lastSyncTime = new Date();
+          if (showFeedback) showToast('☁️ Mevcut verileriniz buluta ilk kez yüklendi!');
+        }
+      }
+    } else if (data.state) {
+      state = data.state;
+      if (!state.maxStudentsPerSlot) state.maxStudentsPerSlot = 4;
+      saveLocalState();
+      lastSyncTime = new Date();
+      if (isAdmin && !isPreviewingViewer) {
+        populateAssignSelects();
+        rerenderActiveAdminTab();
+      } else {
+        renderViewerAll();
+      }
+      if (showFeedback) showToast('🔄 En güncel atamalar yüklendi!');
+    }
+  } catch (err) {
+    if (showFeedback) showToast('❌ Bulut eşitleme hatası: İnternetinizi veya Apps Script URL iznini kontrol edin.');
+  } finally {
+    isSyncing = false;
+    updateCloudUI();
+  }
+}
+
+function scheduleConfigSync() {
+  saveLocalState();
+  if (!cloudUrl) return;
+  clearTimeout(configSaveTimer);
+  configSaveTimer = setTimeout(async () => {
+    const res = await cloudPost({
+      action: 'saveConfig',
+      config: {
+        maxStudentsPerSlot: state.maxStudentsPerSlot,
+        subjects: state.subjects,
+        classes: state.classes,
+        students: state.students,
+        teachers: state.teachers
+      }
+    }, 'Ayarlar buluta kaydediliyor...');
+    if (!res.ok) showToast('⚠️ Bulut kaydı başarısız: ' + (res.error || ''));
+  }, 900);
+}
+
+function startAutoPolling() {
+  clearInterval(autoPollTimer);
+  autoPollTimer = setInterval(() => {
+    if (cloudUrl && !document.hidden && !isSyncing) syncFromCloud(false);
+  }, 20000);
+}
+
+function openCloudModal() {
+  document.getElementById('cloudUrlInput').value = cloudUrl;
+  updateCloudUI();
+  document.getElementById('cloudModal').classList.add('open');
+}
+
+function closeCloudModal() {
+  document.getElementById('cloudModal').classList.remove('open');
+}
+
+async function connectCloudUrl() {
+  const cleaned = extractApiUrl(document.getElementById('cloudUrlInput').value);
+  if (!cleaned || !cleaned.startsWith('https://script.google.com/')) {
+    showToast('❌ Geçerli bir Google Apps Script URL\'si (https://script.google.com/...) yapıştırın.');
+    return;
+  }
+  cloudUrl = cleaned;
+  localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+  document.getElementById('cloudUrlInput').value = cloudUrl;
+  updateCloudUI();
+  await syncFromCloud(true);
+  startAutoPolling();
+}
+
+function disconnectCloud() {
+  if (!cloudUrl) return closeCloudModal();
+  if (!confirm('Bulut bağlantısı kesilip yerel moda dönülecek. Devam edilsin mi?')) return;
+  cloudUrl = '';
+  localStorage.removeItem(CLOUD_URL_KEY);
+  document.getElementById('cloudUrlInput').value = '';
+  updateCloudUI();
+  showToast('🔌 Bulut bağlantısı kesildi.');
+}
+
+async function forcePushLocalToCloud() {
+  if (!cloudUrl) return;
+  if (!confirm('Bu cihazdaki tüm veriler bulutun üzerine yazılacak. Emin misiniz?')) return;
+  const res = await cloudPost({ action: 'replaceFullState', state: state }, 'Veriler buluta gönderiliyor...');
+  if (res.ok) {
+    showToast('✅ Veriler buluta başarıyla gönderildi!');
+    rerenderActiveAdminTab();
+  } else {
+    showToast('❌ Hata: ' + res.error);
+  }
+}
+
+function copyTextWithFallback(url, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(successMsg))
+      .catch(() => prompt('Bu linki kopyalayıp gönderin:', url));
+  } else {
+    prompt('Bu linki kopyalayıp gönderin:', url);
+  }
+}
+
+function buildAppLink(extraParams) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  const sp = new URLSearchParams();
+  Object.keys(extraParams || {}).forEach(k => sp.set(k, extraParams[k]));
+  // If DEFAULT_CLOUD_URL is not hardcoded, embed ?api= so every device auto-connects
+  if (cloudUrl && (!DEFAULT_CLOUD_URL || DEFAULT_CLOUD_URL.trim() !== cloudUrl)) {
+    sp.set('api', cloudUrl);
+  }
+  const qs = sp.toString();
+  return qs ? `${baseUrl}?${qs}` : baseUrl;
+}
+
+function copyUserShareLink() {
+  if (!cloudUrl) return showToast('Önce buluta bağlanın.');
+  const shareUrl = buildAppLink({ mode: 'user' });
+  copyTextWithFallback(shareUrl, '📲 Salt-okunur Öğretmen/Öğrenci linki kopyalandı!');
+}
+
+function copyAdminShareLink() {
+  if (!cloudUrl) return showToast('Önce buluta bağlanın.');
+  const shareUrl = buildAppLink({});
+  copyTextWithFallback(shareUrl, '🔐 Yönetici öğretmen linki kopyalandı! (PIN şifresiyle giriş yapabilir)');
+}
+
+function copySelectedTeacherDirectLink() {
+  if (!cloudUrl) return showToast('⚠️ Öğretmene özel canlı link oluşturmak için önce buluta bağlanın.');
+  const tid = document.getElementById('matrixTeacherSelect').value;
+  const t = state.teachers.find(x => x.id === tid);
+  if (!t) return showToast('Önce bir öğretmen seçin.');
+  const shareUrl = buildAppLink({ mode: 'teacher', tid: t.id });
+  copyTextWithFallback(shareUrl, `🔗 ${t.name} için özel ders linki kopyalandı!`);
+}
+
+function rerenderActiveAdminTab() {
+  const activePanel = document.querySelector('#adminMain .tab-panel.active');
+  if (!activePanel) return;
+  if (activePanel.id === 'tab-assign') refreshAssignmentView();
+  if (activePanel.id === 'tab-teachers') renderTeachersTab();
+  if (activePanel.id === 'tab-classes') renderClassesTab();
+  if (activePanel.id === 'tab-records') renderRecordsTab();
+}
+
+// ================= DATE HELPERS =================
+function toISODate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseISODate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function getMondayOfWeek(dateStr) {
+  const d = parseISODate(dateStr);
+  const day = d.getDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diff);
+  return toISODate(d);
+}
+
+function getWeekRangeLabel(dateStr) {
+  const monStr = getMondayOfWeek(dateStr);
+  const mon = parseISODate(monStr);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  const fmt = (dt) => `${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}`;
+  return `${fmt(mon)} – ${fmt(sun)}.${sun.getFullYear()}`;
+}
+
+function formatDateTR(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+function getDayName(dayId) {
+  const found = DAYS.find(d => d.id === dayId);
+  return found ? found.name : '';
+}
+
+function getRelativeDayTag(dateStr) {
+  const todayIso = toISODate(new Date());
+  const tmr = new Date();
+  tmr.setDate(tmr.getDate() + 1);
+  const tmrIso = toISODate(tmr);
+  if (dateStr === todayIso) return { text: 'BUGÜN', cls: 'is-today' };
+  if (dateStr === tmrIso) return { text: 'YARIN', cls: 'is-tomorrow' };
+  return { text: '', cls: '' };
+}
+
+function getUpcomingEtutDates(etutDays, fromDateStr, count = 4) {
+  const res = [];
+  if (!etutDays || etutDays.length === 0) return res;
+  const start = parseISODate(fromDateStr);
+  for (let i = 0; i < 28 && res.length < count; i++) {
+    const cur = new Date(start);
+    cur.setDate(start.getDate() + i);
+    if (etutDays.includes(cur.getDay())) {
+      res.push({
+        iso: toISODate(cur),
+        label: `${formatDateTR(toISODate(cur))} (${getDayName(cur.getDay())})`
+      });
+    }
+  }
+  return res;
+}
+
+function shortStudentName(fullName) {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length <= 1) return fullName;
+  return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+}
+
+// ================= VIEWER MODE (TARİH SEÇMEDEN DOĞRUDAN ATAMALAR) =================
+function loadViewerPrefs() {
+  try { return JSON.parse(localStorage.getItem(VIEWER_PREF_KEY) || '{}'); }
+  catch (e) { return {}; }
+}
+
+function saveViewerPrefs(patch) {
+  const cur = loadViewerPrefs();
+  localStorage.setItem(VIEWER_PREF_KEY, JSON.stringify(Object.assign(cur, patch)));
+}
+
+function setViewerRole(role) {
+  viewerRole = role;
+  saveViewerPrefs({ role });
+  document.getElementById('vTabTeacher').classList.toggle('active', role === 'teacher');
+  document.getElementById('vTabStudent').classList.toggle('active', role === 'student');
+  document.getElementById('viewerTeacherPane').style.display = role === 'teacher' ? 'block' : 'none';
+  document.getElementById('viewerStudentPane').style.display = role === 'student' ? 'block' : 'none';
+  renderViewerAll();
+}
+
+function setViewerRange(range) {
+  viewerRange = range;
+  document.getElementById('viewerDatePickerWrap').style.display = (range === 'date') ? 'block' : 'none';
+  ['pillUpcoming', 'pillToday', 'pillWeek', 'pillAll', 'pillSelected'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+  });
+  const map = {
+    upcoming: 'pillUpcoming',
+    today: 'pillToday',
+    week: 'pillWeek',
+    all: 'pillAll',
+    date: 'pillSelected'
+  };
+  if (map[range]) document.getElementById(map[range]).classList.add('active');
+  renderViewerTeacherSchedule();
+}
+
+function setStudentRange(range) {
+  studentRange = range;
+  ['sPillUpcoming', 'sPillWeek', 'sPillAll'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+  });
+  const map = { upcoming: 'sPillUpcoming', week: 'sPillWeek', all: 'sPillAll' };
+  if (map[range]) document.getElementById(map[range]).classList.add('active');
+  renderViewerStudentSchedule();
+}
+
+function onViewerDateChange() {
+  viewerRange = 'date';
+  renderViewerTeacherSchedule();
+}
+
+function onViewerTeacherChange() {
+  const tid = document.getElementById('viewerTeacherSelect').value;
+  saveViewerPrefs({ teacherId: tid });
+  renderViewerTeacherSchedule();
+}
+
+function onViewerStudentClassChange() {
+  const cid = document.getElementById('viewerStudentClass').value;
+  saveViewerPrefs({ classId: cid });
+  populateViewerStudentSelect();
+  renderViewerStudentSchedule();
+}
+
+function onViewerStudentChange() {
+  const sid = document.getElementById('viewerStudentSelect').value;
+  saveViewerPrefs({ studentId: sid });
+  renderViewerStudentSchedule();
+}
+
+function renderViewerAll() {
+  const prefs = loadViewerPrefs();
+  if (!lockedTeacherId && prefs.role && !new URLSearchParams(window.location.search).get('mode')) {
+    viewerRole = prefs.role;
+  }
+  document.getElementById('vTabTeacher').classList.toggle('active', viewerRole === 'teacher');
+  document.getElementById('vTabStudent').classList.toggle('active', viewerRole === 'student');
+  document.getElementById('viewerTeacherPane').style.display = viewerRole === 'teacher' ? 'block' : 'none';
+  document.getElementById('viewerStudentPane').style.display = viewerRole === 'student' ? 'block' : 'none';
+
+  const tSel = document.getElementById('viewerTeacherSelect');
+  const prevT = lockedTeacherId || tSel.value || prefs.teacherId;
+  tSel.innerHTML = state.teachers.length
+    ? state.teachers.map(t => `<option value="${t.id}">${t.name} (${t.subject})</option>`).join('')
+    : '<option value="">Henüz öğretmen tanımlı değil</option>';
+  if (prevT && state.teachers.some(t => t.id === prevT)) tSel.value = prevT;
+
+  const cSel = document.getElementById('viewerStudentClass');
+  const prevC = cSel.value || prefs.classId;
+  cSel.innerHTML = state.classes.length
+    ? state.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('')
+    : '<option value="">Henüz sınıf tanımlı değil</option>';
+  if (prevC && state.classes.some(c => c.id === prevC)) cSel.value = prevC;
+
+  populateViewerStudentSelect();
+  renderViewerTeacherSchedule();
+  renderViewerStudentSchedule();
+}
+
+function populateViewerStudentSelect() {
+  const prefs = loadViewerPrefs();
+  const cid = document.getElementById('viewerStudentClass').value;
+  const sSel = document.getElementById('viewerStudentSelect');
+  const prevS = sSel.value || prefs.studentId;
+  const list = state.students.filter(s => s.classId === cid).sort((a,b) => a.name.localeCompare(b.name, 'tr'));
+  sSel.innerHTML = list.length
+    ? list.map(s => `<option value="${s.id}">${s.name}</option>`).join('')
+    : '<option value="">Bu sınıfta öğrenci yok</option>';
+  if (prevS && list.some(s => s.id === prevS)) sSel.value = prevS;
+}
+
+function renderViewerTeacherSchedule() {
+  const tid = lockedTeacherId || document.getElementById('viewerTeacherSelect').value;
+  const teacher = state.teachers.find(t => t.id === tid);
+  const todayIso = toISODate(new Date());
+  const thisWeekKey = getMondayOfWeek(todayIso);
+  const pickedDate = document.getElementById('viewerDate').value || todayIso;
+
+  document.getElementById('weekHeaderLabel').textContent = `Hafta: ${getWeekRangeLabel(todayIso)}`;
+
+  if (teacher) {
+    document.getElementById('viewerTeacherHeading').textContent = `👩‍🏫 ${teacher.name} (${teacher.subject})`;
+  }
+
+  const area = document.getElementById('viewerTeacherScheduleList');
+  if (!teacher) {
+    document.getElementById('viewerTeacherCountChip').textContent = '0 ders';
+    area.innerHTML = '<div class="card"><div class="empty-state">Görüntülemek için yukarıdan adınızı seçin.</div></div>';
+    return;
+  }
+
+  let filtered = state.requests.filter(r => r.teacherId === teacher.id);
+  if (viewerRange === 'upcoming') {
+    filtered = filtered.filter(r => r.date >= todayIso);
+  } else if (viewerRange === 'today') {
+    filtered = filtered.filter(r => r.date === todayIso);
+  } else if (viewerRange === 'week') {
+    filtered = filtered.filter(r => r.weekKey === thisWeekKey);
+  } else if (viewerRange === 'date') {
+    filtered = filtered.filter(r => r.date === pickedDate);
+  }
+  // 'all' leaves all records intact
+
+  // Group by date -> period
+  const byDate = {};
+  let totalLessons = 0;
+  filtered.forEach(r => {
+    if (!byDate[r.date]) byDate[r.date] = { date: r.date, dayName: r.dayName, periods: {} };
+    const p = Number(r.period);
+    if (!byDate[r.date].periods[p]) {
+      byDate[r.date].periods[p] = { period: p, subject: r.subject, items: [] };
+      totalLessons++;
+    }
+    byDate[r.date].periods[p].items.push(r);
+  });
+
+  const sortedDates = Object.keys(byDate).sort((a,b) =>
+    viewerRange === 'all' ? b.localeCompare(a) : a.localeCompare(b)
+  );
+  document.getElementById('viewerTeacherCountChip').textContent = `${totalLessons} ders • ${filtered.length} öğrenci`;
+
+  if (sortedDates.length === 0) {
+    const emptyMap = {
+      upcoming: 'Bugün ve önümüzdeki günler için',
+      today: `Bugün (${formatDateTR(todayIso)}) için`,
+      week: `Bu hafta (${getWeekRangeLabel(todayIso)}) için`,
+      date: `${formatDateTR(pickedDate)} tarihi için`,
+      all: 'Sistemde'
+    };
+    const extraBtn = (viewerRange !== 'all' && state.requests.some(r => r.teacherId === teacher.id))
+      ? `<div style="margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="setViewerRange('all')">📋 Geçmiş Dahil Tüm Atamaları Göster</button></div>`
+      : '';
+    area.innerHTML = `
+      <div class="card">
+        <div class="empty-state">
+          📭 <strong>${emptyMap[viewerRange]}</strong> <strong>${teacher.name}</strong> adına atanmış soru çözüm dersi bulunmuyor.
+          ${extraBtn}
+        </div>
+      </div>`;
+    return;
+  }
+
+  const maxCap = getMaxCap();
+  area.innerHTML = sortedDates.map(dKey => {
+    const dayObj = byDate[dKey];
+    const rel = getRelativeDayTag(dKey);
+    const periodsArr = Object.values(dayObj.periods).sort((a,b) => a.period - b.period);
+
+    const cardsHtml = periodsArr.map(g => {
+      const stuHtml = g.items.map((r, i) => `
+        <div class="student-row">
+          <div>
+            <strong>${i + 1}. ${r.studentName}</strong>
+            <span class="chip chip-gray" style="margin-left:6px;">${r.className}</span>
+            ${r.note ? `<div style="font-size:12.5px; color:#475569; margin-top:3px;">📝 ${r.note}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="lesson-card">
+          <div class="lesson-head">
+            <div>
+              <span class="chip chip-teal">${g.period}. Ders</span>
+              <strong style="margin-left:6px;">📘 ${g.subject}</strong>
+            </div>
+            <span class="chip ${g.items.length >= maxCap ? 'chip-used' : 'chip-ok'}">${g.items.length}/${maxCap} Öğrenci</span>
+          </div>
+          ${stuHtml}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="day-group-header ${rel.cls}">
+        <span>📅 ${formatDateTR(dKey)} • ${dayObj.dayName} ${rel.text ? '— ' + rel.text : ''}</span>
+        <span>${periodsArr.length} ders</span>
+      </div>
+      ${cardsHtml}`;
+  }).join('');
+}
+
+function renderViewerStudentSchedule() {
+  const sid = document.getElementById('viewerStudentSelect').value;
+  const student = state.students.find(s => s.id === sid);
+  const todayIso = toISODate(new Date());
+  const thisWeekKey = getMondayOfWeek(todayIso);
+
+  const badgesEl = document.getElementById('viewerStudentWeeklyBadges');
+  const listEl = document.getElementById('viewerStudentScheduleList');
+
+  if (!student) {
+    document.getElementById('viewerStudentCountBadge').textContent = '0 etüt';
+    badgesEl.innerHTML = '';
+    listEl.innerHTML = '<div class="card"><div class="empty-state">Etütlerinizi görmek için sınıfınızı ve adınızı seçin.</div></div>';
+    return;
+  }
+
+  // Current week status summary
+  const thisWeekReqs = state.requests.filter(r => r.studentId === student.id && r.weekKey === thisWeekKey);
+  const chips = state.subjects.map(sub => {
+    const found = thisWeekReqs.find(r => r.subject === sub);
+    return found
+      ? `<span class="chip chip-blue">📌 ${sub} (${found.dayName} • ${found.period}. Ders)</span>`
+      : `<span class="chip chip-gray">${sub}: Yok</span>`;
+  }).join('');
+  badgesEl.innerHTML = `<div style="font-size:12.5px; font-weight:700; color:#475569;">${student.name} — Bu Haftaki Durum (${getWeekRangeLabel(todayIso)}):</div><div class="chip-row">${chips}</div>`;
+
+  let stuReqs = state.requests.filter(r => r.studentId === student.id);
+  if (studentRange === 'upcoming') {
+    stuReqs = stuReqs.filter(r => r.date >= todayIso).sort((a,b) => a.date.localeCompare(b.date) || a.period - b.period);
+  } else if (studentRange === 'week') {
+    stuReqs = stuReqs.filter(r => r.weekKey === thisWeekKey).sort((a,b) => a.date.localeCompare(b.date) || a.period - b.period);
+  } else {
+    stuReqs = stuReqs.sort((a,b) => b.date.localeCompare(a.date) || a.period - b.period);
+  }
+
+  document.getElementById('viewerStudentCountBadge').textContent = `${stuReqs.length} etüt`;
+
+  if (stuReqs.length === 0) {
+    listEl.innerHTML = `
+      <div class="card">
+        <div class="empty-state">
+          📭 <strong>${student.name}</strong> için seçili aralıkta atanmış soru çözüm etütü bulunmuyor.
+        </div>
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = stuReqs.map(r => {
+    const rel = getRelativeDayTag(r.date);
+    return `
+      <div class="lesson-card student-accent">
+        <div class="lesson-head">
+          <div>
+            <span class="chip chip-blue">${r.period}. Ders</span>
+            <strong style="margin-left:6px;">📘 ${r.subject}</strong>
+          </div>
+          <span class="chip chip-teal">📅 ${formatDateTR(r.date)} • ${r.dayName}${rel.text ? ' (' + rel.text + ')' : ''}</span>
+        </div>
+        <div style="font-size:14px; color:#1e293b;">
+          👩‍🏫 <strong>Öğretmen:</strong> ${r.teacherName}
+        </div>
+        ${r.note ? `<div style="font-size:13px; color:#475569; margin-top:5px;">📝 <strong>Konu/Not:</strong> ${r.note}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+// ================= ADMIN NAVIGATION =================
+function switchTab(tabId) {
+  document.querySelectorAll('#adminMain .tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  if (tabId === 'tab-assign') refreshAssignmentView();
+  if (tabId === 'tab-teachers') renderTeachersTab();
+  if (tabId === 'tab-classes') renderClassesTab();
+  if (tabId === 'tab-records') renderRecordsTab();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ================= ADMIN TAB 1: ASSIGNMENT =================
+function populateAssignSelects() {
+  const selClass = document.getElementById('selClass');
+  const prevClass = selClass.value;
+  selClass.innerHTML = state.classes.length
+    ? state.classes.map(c => `<option value="${c.id}">${c.name} (${c.etutDays.map(d => DAYS.find(x=>x.id===d)?.short).join(', ') || 'Gün yok'})</option>`).join('')
+    : '<option value="">Önce sınıf ekleyin</option>';
+  if (prevClass && state.classes.some(c => c.id === prevClass)) selClass.value = prevClass;
+
+  const selSubject = document.getElementById('selSubject');
+  const prevSub = selSubject.value;
+  selSubject.innerHTML = state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+  if (prevSub && state.subjects.includes(prevSub)) selSubject.value = prevSub;
+
+  onClassChange();
+}
+
+function onClassChange() {
+  const classId = document.getElementById('selClass').value;
+  const selStudent = document.getElementById('selStudent');
+  const prevStu = selStudent.value;
+  const stuList = state.students.filter(s => s.classId === classId).sort((a,b) => a.name.localeCompare(b.name, 'tr'));
+  selStudent.innerHTML = stuList.length
+    ? stuList.map(s => `<option value="${s.id}">${s.name}</option>`).join('')
+    : '<option value="">Bu sınıfta öğrenci yok</option>';
+  if (prevStu && stuList.some(s => s.id === prevStu)) selStudent.value = prevStu;
+  refreshAssignmentView();
+}
+
+function refreshAssignmentView() {
+  selectedSlot = null;
+  document.getElementById('selectedSlotDetailBox').innerHTML = '';
+
+  const maxCap = getMaxCap();
+  document.getElementById('capBadge').textContent = `Kapasite: ${maxCap} Öğrenci/Ders`;
+  document.getElementById('capInlineNum').textContent = maxCap;
+
+  const classId = document.getElementById('selClass').value;
+  const studentId = document.getElementById('selStudent').value;
+  const dateStr = document.getElementById('selDate').value || toISODate(new Date());
+  const subject = document.getElementById('selSubject').value;
+
+  const weekKey = getMondayOfWeek(dateStr);
+  const weekLabel = getWeekRangeLabel(dateStr);
+  document.getElementById('selectedWeekBadge').textContent = `Hafta: ${weekLabel}`;
+  if (isAdmin && !isPreviewingViewer) {
+    document.getElementById('weekHeaderLabel').textContent = `Yönetici • Hafta: ${weekLabel}`;
+  }
+
+  const dt = parseISODate(dateStr);
+  const dayId = dt.getDay();
+  const dayName = getDayName(dayId);
+  document.getElementById('selectedDayChip').textContent = `${formatDateTR(dateStr)} • ${dayName}`;
+
+  const cls = state.classes.find(c => c.id === classId);
+  const student = state.students.find(s => s.id === studentId);
+
+  const statusBox = document.getElementById('studentWeeklyStatusBox');
+  if (student) {
+    const stuWeekReqs = state.requests.filter(r => r.studentId === studentId && r.weekKey === weekKey);
+    const chips = state.subjects.map(sub => {
+      const found = stuWeekReqs.find(r => r.subject === sub);
+      if (found) return `<span class="chip chip-used">❌ ${sub} (${formatDateTR(found.date)} / ${found.period}. Ders)</span>`;
+      return `<span class="chip chip-ok">✅ ${sub}</span>`;
+    }).join('');
+    statusBox.innerHTML = `<div style="font-size:12.5px; font-weight:700; color:#475569;">${student.name} — Bu Haftaki Ders Hakları:</div><div class="chip-row">${chips}</div>`;
+  } else {
+    statusBox.innerHTML = '';
+  }
+
+  const etutAlert = document.getElementById('etutDayAlertBox');
+  if (cls && cls.etutDays.length > 0 && !cls.etutDays.includes(dayId)) {
+    const allowedNames = cls.etutDays.map(getDayName).join(', ');
+    const upcoming = getUpcomingEtutDates(cls.etutDays, dateStr, 3);
+    const quickBtns = upcoming.map(u => `<button class="quick-date-btn" onclick="setAssignDate('${u.iso}')">📅 ${u.label}</button>`).join('');
+    etutAlert.innerHTML = `
+      <div class="alert alert-warn">
+        <strong>⚠️ Etüt Günü Uyarısı:</strong> <strong>${cls.name}</strong> sınıfının etüt günleri <strong>${allowedNames}</strong>. Seçtiğiniz tarih (${dayName}) bu sınıfın etüt günü değil.
+        <div class="chip-row" style="margin-top:8px;">${quickBtns}</div>
+      </div>`;
+  } else {
+    etutAlert.innerHTML = '';
+  }
+
+  const dupBox = document.getElementById('duplicateAlertBox');
+  const existingReq = student
+    ? state.requests.find(r => r.studentId === studentId && r.weekKey === weekKey && r.subject === subject)
+    : null;
+
+  if (existingReq) {
+    const tName = state.teachers.find(t => t.id === existingReq.teacherId)?.name || existingReq.teacherName;
+    dupBox.innerHTML = `
+      <div class="alert alert-danger">
+        <strong>🚫 HAFTALIK LİMİT UYARISI — TALEP OLUŞTURULAMAZ!</strong><br/>
+        <strong>${student.name}</strong> bu hafta (${weekLabel}) <strong>${subject}</strong> dersinden zaten soru çözüm talebinde bulunmuş.<br/>
+        📌 Mevcut Kayıt: <strong>${formatDateTR(existingReq.date)} (${getDayName(parseISODate(existingReq.date).getDay())}) • ${existingReq.period}. Ders • ${tName}</strong>
+      </div>`;
+  } else {
+    dupBox.innerHTML = '';
+  }
+
+  const container = document.getElementById('availableTeachersContainer');
+  const matchingTeachers = state.teachers.filter(t => t.subject === subject);
+
+  if (matchingTeachers.length === 0) {
+    container.innerHTML = `<div class="alert alert-info"><strong>${subject}</strong> dersi için henüz öğretmen tanımlanmamış. "Öğretmen & 1–8 Ders" sekmesinden ekleyebilirsiniz.</div>`;
+  } else {
+    let html = '';
+    let anyAvailable = false;
+
+    matchingTeachers.forEach(teacher => {
+      const availPeriods = (teacher.availability && teacher.availability[dayId])
+        ? [...teacher.availability[dayId]].sort((a,b) => a - b)
+        : [];
+      if (availPeriods.length === 0) return;
+      anyAvailable = true;
+
+      const slotsHtml = availPeriods.map(p => {
+        const slotReqs = state.requests.filter(r => r.date === dateStr && r.teacherId === teacher.id && Number(r.period) === p);
+        const usedCount = slotReqs.length;
+        const isFull = usedCount >= maxCap;
+        const studentConflict = student
+          ? state.requests.find(r => r.date === dateStr && Number(r.period) === p && r.studentId === student.id)
+          : null;
+
+        const namesText = usedCount > 0
+          ? slotReqs.map(r => shortStudentName(r.studentName)).join(', ')
+          : 'Müsait (Boş)';
+
+        if (isFull) {
+          return `<button type="button" class="slot-btn busy" disabled>
+            <div class="slot-top"><span>🔒 ${p}. Ders</span><span class="slot-cap">${usedCount}/${maxCap} DOLU</span></div>
+            <div class="slot-names">${namesText}</div>
+          </button>`;
+        }
+
+        if (studentConflict) {
+          return `<button type="button" class="slot-btn busy" disabled>
+            <div class="slot-top"><span>⛔ ${p}. Ders</span><span class="slot-cap">${usedCount}/${maxCap}</span></div>
+            <div class="slot-names">Öğrenci bu saatte ${studentConflict.subject} dersinde</div>
+          </button>`;
+        }
+
+        const partialCls = usedCount > 0 ? 'partial' : '';
+        const icon = usedCount > 0 ? '🟡' : '🟢';
+        return `<button type="button" class="slot-btn ${partialCls}" data-teacher="${teacher.id}" data-period="${p}" onclick="selectTeacherSlot('${teacher.id}', ${p}, this)">
+          <div class="slot-top"><span>${icon} ${p}. Ders</span><span class="slot-cap">${usedCount}/${maxCap}</span></div>
+          <div class="slot-names">${namesText}</div>
+        </button>`;
+      }).join('');
+
+      html += `
+        <div class="teacher-card">
+          <div class="teacher-card-header">
+            <span class="teacher-name">👩‍🏫 ${teacher.name}</span>
+            <span class="chip chip-blue">${teacher.subject}</span>
+          </div>
+          <div class="slot-grid">${slotsHtml}</div>
+        </div>`;
+    });
+
+    if (!anyAvailable) {
+      container.innerHTML = `<div class="alert alert-warn"><strong>${dayName}</strong> günü <strong>${subject}</strong> dersinden müsait olarak işaretlenmiş öğretmen bulunmuyor.</div>`;
+    } else {
+      container.innerHTML = html;
+    }
+  }
+
+  updateAssignButtonState(!!existingReq, !student);
+  renderDaySummary(dateStr);
+}
+
+function setAssignDate(iso) {
+  document.getElementById('selDate').value = iso;
+  refreshAssignmentView();
+}
+
+function selectTeacherSlot(teacherId, period, btnEl) {
+  document.querySelectorAll('.slot-btn.selected').forEach(b => b.classList.remove('selected'));
+  btnEl.classList.add('selected');
+  selectedSlot = { teacherId, period };
+
+  const dateStr = document.getElementById('selDate').value;
+  const maxCap = getMaxCap();
+  const slotReqs = state.requests.filter(r => r.date === dateStr && r.teacherId === teacherId && Number(r.period) === period);
+  const teacher = state.teachers.find(t => t.id === teacherId);
+
+  const detailBox = document.getElementById('selectedSlotDetailBox');
+  if (slotReqs.length > 0) {
+    const existingList = slotReqs.map(r => `<strong>${r.studentName}</strong> (${r.className})`).join(', ');
+    detailBox.innerHTML = `
+      <div class="alert alert-info">
+        👥 <strong>${teacher.name} — ${period}. Ders (${slotReqs.length}/${maxCap} dolu):</strong><br/>
+        Şu an kayıtlı öğrenciler: ${existingList}<br/>
+        <em>Bu atamayla grup <strong>${slotReqs.length + 1}/${maxCap}</strong> olacak.</em>
+      </div>`;
+  } else {
+    detailBox.innerHTML = `
+      <div class="alert alert-success">
+        🟢 <strong>${teacher.name} — ${period}. Ders (0/${maxCap} boş):</strong> Bu ders saatine ilk öğrenci olarak atanacak.
+      </div>`;
+  }
+
+  const studentId = document.getElementById('selStudent').value;
+  const subject = document.getElementById('selSubject').value;
+  const weekKey = getMondayOfWeek(dateStr);
+  const existingReq = state.requests.find(r => r.studentId === studentId && r.weekKey === weekKey && r.subject === subject);
+
+  updateAssignButtonState(!!existingReq, !studentId);
+}
+
+function updateAssignButtonState(isDuplicate, noStudent) {
+  const btn = document.getElementById('btnAssignSubmit');
+  if (noStudent) {
+    btn.disabled = true;
+    btn.textContent = 'Önce Öğrenci Seçin';
+  } else if (isDuplicate) {
+    btn.disabled = true;
+    btn.textContent = '🚫 Bu Hafta Bu Dersten Hakkı Doldu';
+  } else if (!selectedSlot) {
+    btn.disabled = true;
+    btn.textContent = 'Yukarıdan Bir Öğretmen ve Ders Saati Seçin';
+  } else {
+    const t = state.teachers.find(x => x.id === selectedSlot.teacherId);
+    const dateStr = document.getElementById('selDate').value;
+    const count = state.requests.filter(r => r.date === dateStr && r.teacherId === selectedSlot.teacherId && Number(r.period) === selectedSlot.period).length;
+    btn.disabled = false;
+    btn.textContent = `✅ Ata: ${t ? t.name : ''} — ${selectedSlot.period}. Ders (${count + 1}/${getMaxCap()})`;
+  }
+}
+
+async function submitAssignment() {
+  const classId = document.getElementById('selClass').value;
+  const studentId = document.getElementById('selStudent').value;
+  const dateStr = document.getElementById('selDate').value;
+  const subject = document.getElementById('selSubject').value;
+  const note = document.getElementById('assignNote').value.trim();
+
+  if (!studentId || !selectedSlot) return;
+
+  const weekKey = getMondayOfWeek(dateStr);
+  const duplicate = state.requests.find(r => r.studentId === studentId && r.weekKey === weekKey && r.subject === subject);
+  if (duplicate) {
+    showToast('🚫 Bu öğrenci bu hafta aynı dersten zaten talep oluşturdu!');
+    refreshAssignmentView();
+    return;
+  }
+
+  const studentSamePeriod = state.requests.find(r => r.date === dateStr && Number(r.period) === selectedSlot.period && r.studentId === studentId);
+  if (studentSamePeriod) {
+    showToast(`⛔ Bu öğrenci aynı gün ${selectedSlot.period}. derste zaten ${studentSamePeriod.subject} dersinde!`);
+    refreshAssignmentView();
+    return;
+  }
+
+  const slotReqs = state.requests.filter(r => r.date === dateStr && r.teacherId === selectedSlot.teacherId && Number(r.period) === selectedSlot.period);
+  if (slotReqs.length >= getMaxCap()) {
+    showToast(`🔒 Bu öğretmenin ${selectedSlot.period}. ders kontenjanı (${getMaxCap()} öğrenci) doldu!`);
+    refreshAssignmentView();
+    return;
+  }
+
+  const cls = state.classes.find(c => c.id === classId);
+  const student = state.students.find(s => s.id === studentId);
+  const teacher = state.teachers.find(t => t.id === selectedSlot.teacherId);
+
+  const newReq = {
+    id: uid('req'),
+    weekKey,
+    weekLabel: getWeekRangeLabel(dateStr),
+    date: dateStr,
+    dayName: getDayName(parseISODate(dateStr).getDay()),
+    period: selectedSlot.period,
+    classId,
+    className: cls ? cls.name : '',
+    studentId,
+    studentName: student ? student.name : '',
+    subject,
+    teacherId: teacher.id,
+    teacherName: teacher.name,
+    note,
+    createdAt: new Date().toISOString()
+  };
+
+  const btn = document.getElementById('btnAssignSubmit');
+  btn.disabled = true;
+  btn.textContent = '⏳ Kaydediliyor...';
+
+  if (cloudUrl) {
+    const res = await cloudPost({ action: 'addRequest', request: newReq, fallbackState: state }, 'Atama buluta kaydediliyor...');
+    if (!res.ok) {
+      showToast(res.error || '❌ Kayıt sırasında hata oluştu.');
+      refreshAssignmentView();
+      return;
+    }
+    document.getElementById('assignNote').value = '';
+    showToast(`☁️ ${student.name} → ${teacher.name} (${newReq.period}. Ders) kaydedildi!`);
+    refreshAssignmentView();
+  } else {
+    state.requests.unshift(newReq);
+    saveLocalState();
+    document.getElementById('assignNote').value = '';
+    showToast(`✅ ${student.name} → ${teacher.name} (${newReq.period}. Ders • ${slotReqs.length + 1}/${getMaxCap()}) atandı!`);
+    refreshAssignmentView();
+  }
+}
+
+function renderDaySummary(dateStr) {
+  const list = state.requests
+    .filter(r => r.date === dateStr)
+    .sort((a,b) => a.period - b.period || a.teacherName.localeCompare(b.teacherName, 'tr'));
+
+  document.getElementById('todayCountChip').textContent = `${list.length} kayıt`;
+  const box = document.getElementById('daySummaryList');
+  if (list.length === 0) {
+    box.innerHTML = '<div class="empty-state">Seçili tarih için henüz soru çözüm ataması yapılmadı.</div>';
+    return;
+  }
+
+  const groups = {};
+  list.forEach(r => {
+    const key = `${r.period}__${r.teacherId}`;
+    if (!groups[key]) groups[key] = { period: r.period, teacherName: r.teacherName, subject: r.subject, items: [] };
+    groups[key].items.push(r);
+  });
+
+  const maxCap = getMaxCap();
+  box.innerHTML = Object.values(groups)
+    .sort((a,b) => a.period - b.period)
+    .map(g => {
+      const stuRows = g.items.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-top:1px dashed #e2e8f0; gap:8px;">
+          <div>
+            <strong>${r.studentName}</strong> <span class="chip chip-gray">${r.className}</span>
+            ${r.note ? `<div style="font-size:12px; color:#64748b; margin-top:2px;">📝 ${r.note}</div>` : ''}
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="deleteRequest('${r.id}')">🗑️ Sil</button>
+        </div>
+      `).join('');
+      return `
+        <div class="teacher-card" style="margin-bottom:10px;">
+          <div class="teacher-card-header" style="margin-bottom:6px;">
+            <div>
+              <span class="chip chip-blue">${g.period}. Ders</span>
+              <strong style="margin-left:6px;">👩‍🏫 ${g.teacherName}</strong>
+              <span style="font-size:12.5px; color:#64748b;">(${g.subject})</span>
+            </div>
+            <span class="chip ${g.items.length >= maxCap ? 'chip-used' : 'chip-ok'}">${g.items.length}/${maxCap} Öğrenci</span>
+          </div>
+          ${stuRows}
+        </div>`;
+    }).join('');
+}
+
+async function deleteRequest(reqId) {
+  if (!confirm('Bu soru çözüm kaydını silmek istiyor musunuz?')) return;
+  if (cloudUrl) {
+    const res = await cloudPost({ action: 'deleteRequest', reqId }, 'Kayıt buluttan siliniyor...');
+    if (!res.ok) return showToast('❌ Silinemedi: ' + res.error);
+    showToast('🗑️ Kayıt tüm cihazlardan silindi.');
+  } else {
+    state.requests = state.requests.filter(r => r.id !== reqId);
+    saveLocalState();
+    showToast('🗑️ Kayıt silindi.');
+  }
+  refreshAssignmentView();
+  renderRecordsTable();
+}
+
+// ================= ADMIN TAB 2: TEACHERS =================
+function renderTeachersTab() {
+  document.getElementById('maxSlotCapacitySelect').value = String(getMaxCap());
+
+  const subSel = document.getElementById('newTeacherSubject');
+  subSel.innerHTML = state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+
+  const matSel = document.getElementById('matrixTeacherSelect');
+  const prevVal = matSel.value;
+  matSel.innerHTML = state.teachers.length
+    ? state.teachers.map(t => `<option value="${t.id}">${t.name} (${t.subject})</option>`).join('')
+    : '<option value="">Önce öğretmen ekleyin</option>';
+  if (prevVal && state.teachers.some(t => t.id === prevVal)) matSel.value = prevVal;
+
+  renderTeacherMatrix();
+}
+
+function changeMaxCapacity() {
+  const val = Number(document.getElementById('maxSlotCapacitySelect').value) || 4;
+  state.maxStudentsPerSlot = val;
+  scheduleConfigSync();
+  showToast(`👥 Ders başına kontenjan ${val} öğrenci olarak güncellendi.`);
+}
+
+function addTeacher() {
+  const name = document.getElementById('newTeacherName').value.trim();
+  const subject = document.getElementById('newTeacherSubject').value;
+  if (!name) return showToast('Lütfen öğretmen adını yazın.');
+
+  const newT = {
+    id: uid('t'), name, subject,
+    availability: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 0: [] }
+  };
+  state.teachers.push(newT);
+  scheduleConfigSync();
+  document.getElementById('newTeacherName').value = '';
+  renderTeachersTab();
+  document.getElementById('matrixTeacherSelect').value = newT.id;
+  renderTeacherMatrix();
+  showToast(`👩‍🏫 ${name} eklendi.`);
+}
+
+function deleteSelectedTeacher() {
+  const tid = document.getElementById('matrixTeacherSelect').value;
+  if (!tid) return;
+  const t = state.teachers.find(x => x.id === tid);
+  if (!confirm(`${t.name} öğretmenini silmek istiyor musunuz?`)) return;
+  state.teachers = state.teachers.filter(x => x.id !== tid);
+  scheduleConfigSync();
+  renderTeachersTab();
+  showToast('🗑️ Öğretmen silindi.');
+}
+
+function renderTeacherMatrix() {
+  const tid = document.getElementById('matrixTeacherSelect').value;
+  const area = document.getElementById('teacherMatrixArea');
+  const teacher = state.teachers.find(t => t.id === tid);
+  if (!teacher) {
+    area.innerHTML = '<div class="empty-state">Müsaitlik ayarlamak için önce yukarıdan öğretmen ekleyin.</div>';
+    return;
+  }
+  if (!teacher.availability) teacher.availability = {};
+
+  let rowsHtml = DAYS.map(day => {
+    const arr = teacher.availability[day.id] || [];
+    const allSelected = arr.length === PERIODS.length;
+    const cells = PERIODS.map(p => {
+      const isOn = arr.includes(p);
+      return `<td>
+        <button type="button" class="cell-toggle ${isOn ? 'on' : ''}" onclick="toggleSlot('${teacher.id}', ${day.id}, ${p})">
+          ${isOn ? '✓' : '—'}
+        </button>
+      </td>`;
+    }).join('');
+    return `<tr>
+      <td class="day-col">
+        ${day.name}
+        <button type="button" class="day-all-btn" onclick="toggleDayRow('${teacher.id}', ${day.id})">${allSelected ? 'Kaldır' : 'Tümü'}</button>
+      </td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr><th>Gün</th>${PERIODS.map(p => `<th>${p}. Ders</th>`).join('')}</tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+}
+
+function toggleSlot(teacherId, dayId, period) {
+  const teacher = state.teachers.find(t => t.id === teacherId);
+  if (!teacher) return;
+  if (!teacher.availability) teacher.availability = {};
+  if (!teacher.availability[dayId]) teacher.availability[dayId] = [];
+  const idx = teacher.availability[dayId].indexOf(period);
+  if (idx >= 0) teacher.availability[dayId].splice(idx, 1);
+  else teacher.availability[dayId].push(period);
+  teacher.availability[dayId].sort((a,b) => a - b);
+  scheduleConfigSync();
+  renderTeacherMatrix();
+}
+
+function toggleDayRow(teacherId, dayId) {
+  const teacher = state.teachers.find(t => t.id === teacherId);
+  if (!teacher) return;
+  if (!teacher.availability) teacher.availability = {};
+  const cur = teacher.availability[dayId] || [];
+  teacher.availability[dayId] = (cur.length === PERIODS.length) ? [] : [...PERIODS];
+  scheduleConfigSync();
+  renderTeacherMatrix();
+}
+
+function toggleAllTeacherSlots(turnOn) {
+  const tid = document.getElementById('matrixTeacherSelect').value;
+  const teacher = state.teachers.find(t => t.id === tid);
+  if (!teacher) return;
+  if (!teacher.availability) teacher.availability = {};
+  DAYS.forEach(d => { teacher.availability[d.id] = turnOn ? [...PERIODS] : []; });
+  scheduleConfigSync();
+  renderTeacherMatrix();
+  showToast(turnOn ? '✅ Tüm ders saatleri açıldı.' : '🧹 Tüm ders saatleri temizlendi.');
+}
+
+// ================= ADMIN TAB 3: CLASSES & STUDENTS =================
+function renderClassesTab() {
+  document.getElementById('newClassDays').innerHTML = DAYS.map(d => {
+    const act = newClassSelectedDays.includes(d.id) ? 'active' : '';
+    return `<span class="day-pill ${act}" onclick="toggleNewClassDay(${d.id})">${d.short}</span>`;
+  }).join('');
+
+  document.getElementById('subjectListArea').innerHTML = state.subjects.map(s => `
+    <span class="chip chip-blue" style="padding:7px 11px;">
+      ${s}
+      <span style="cursor:pointer; margin-left:4px; color:#dc2626;" onclick="deleteSubject('${s}')">✕</span>
+    </span>
+  `).join('');
+
+  const clsArea = document.getElementById('classListArea');
+  if (state.classes.length === 0) {
+    clsArea.innerHTML = '<div class="empty-state">Henüz sınıf eklenmedi.</div>';
+  } else {
+    clsArea.innerHTML = state.classes.map(c => {
+      const stuCount = state.students.filter(s => s.classId === c.id).length;
+      const pills = DAYS.map(d => {
+        const act = c.etutDays.includes(d.id) ? 'active' : '';
+        return `<span class="day-pill ${act}" style="padding:5px 8px; font-size:11.5px;" onclick="toggleClassEtutDay('${c.id}', ${d.id})">${d.short}</span>`;
+      }).join('');
+      return `
+        <div class="list-item">
+          <div>
+            <strong style="font-size:15px;">🏫 ${c.name}</strong>
+            <span class="chip chip-gray" style="margin-left:6px;">${stuCount} öğrenci</span>
+            <div class="day-pills" style="margin-top:8px;">${pills}</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="deleteClass('${c.id}')">🗑️ Sil</button>
+        </div>`;
+    }).join('');
+  }
+
+  const mSel = document.getElementById('manageStudentClass');
+  const prev = mSel.value;
+  mSel.innerHTML = state.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (prev && state.classes.some(c => c.id === prev)) mSel.value = prev;
+  renderStudentList();
+}
+
+function toggleNewClassDay(dayId) {
+  const i = newClassSelectedDays.indexOf(dayId);
+  if (i >= 0) newClassSelectedDays.splice(i, 1);
+  else newClassSelectedDays.push(dayId);
+  renderClassesTab();
+}
+
+function addClass() {
+  const name = document.getElementById('newClassName').value.trim();
+  if (!name) return showToast('Lütfen sınıf adını yazın.');
+  if (state.classes.some(c => c.name.toLowerCase() === name.toLowerCase())) return showToast('Bu isimde bir sınıf zaten var.');
+  state.classes.push({ id: uid('cls'), name, etutDays: [...newClassSelectedDays] });
+  scheduleConfigSync();
+  document.getElementById('newClassName').value = '';
+  renderClassesTab();
+  populateAssignSelects();
+  showToast(`🏫 ${name} sınıfı eklendi.`);
+}
+
+function toggleClassEtutDay(classId, dayId) {
+  const cls = state.classes.find(c => c.id === classId);
+  if (!cls) return;
+  const idx = cls.etutDays.indexOf(dayId);
+  if (idx >= 0) cls.etutDays.splice(idx, 1);
+  else cls.etutDays.push(dayId);
+  scheduleConfigSync();
+  renderClassesTab();
+  populateAssignSelects();
+}
+
+function deleteClass(classId) {
+  const cls = state.classes.find(c => c.id === classId);
+  if (!confirm(`${cls.name} sınıfını ve içindeki öğrencileri silmek istiyor musunuz?`)) return;
+  state.classes = state.classes.filter(c => c.id !== classId);
+  state.students = state.students.filter(s => s.classId !== classId);
+  scheduleConfigSync();
+  renderClassesTab();
+  populateAssignSelects();
+  showToast('🗑️ Sınıf silindi.');
+}
+
+function addSubject() {
+  const val = document.getElementById('newSubjectInput').value.trim();
+  if (!val) return;
+  if (state.subjects.some(s => s.toLowerCase() === val.toLowerCase())) return showToast('Bu ders zaten listede.');
+  state.subjects.push(val);
+  scheduleConfigSync();
+  document.getElementById('newSubjectInput').value = '';
+  renderClassesTab();
+  populateAssignSelects();
+  showToast(`📘 ${val} dersi eklendi.`);
+}
+
+function deleteSubject(sub) {
+  if (state.subjects.length <= 1) return showToast('En az 1 ders kalmalıdır.');
+  if (!confirm(`"${sub}" dersini listeden kaldırmak istiyor musunuz?`)) return;
+  state.subjects = state.subjects.filter(s => s !== sub);
+  scheduleConfigSync();
+  renderClassesTab();
+  populateAssignSelects();
+}
+
+function renderStudentList() {
+  const classId = document.getElementById('manageStudentClass').value;
+  const list = state.students.filter(s => s.classId === classId).sort((a,b) => a.name.localeCompare(b.name, 'tr'));
+  document.getElementById('studentListHeader').textContent = `Kayıtlı Öğrenciler (${list.length} kişi)`;
+  const area = document.getElementById('studentListArea');
+  if (list.length === 0) {
+    area.innerHTML = '<div class="empty-state">Bu sınıfta kayıtlı öğrenci yok.</div>';
+    return;
+  }
+  area.innerHTML = list.map(s => `
+    <div class="list-item" style="padding:8px 10px;">
+      <span>🎓 ${s.name}</span>
+      <button class="btn btn-outline btn-sm" onclick="deleteStudent('${s.id}')">Sil</button>
+    </div>
+  `).join('');
+}
+
+function addBulkStudents() {
+  const classId = document.getElementById('manageStudentClass').value;
+  if (!classId) return showToast('Önce sınıf seçin.');
+  const raw = document.getElementById('bulkStudentInput').value;
+  const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (lines.length === 0) return showToast('Lütfen en az bir öğrenci adı yazın.');
+  lines.forEach(name => { state.students.push({ id: uid('stu'), classId, name }); });
+  scheduleConfigSync();
+  document.getElementById('bulkStudentInput').value = '';
+  renderStudentList();
+  renderClassesTab();
+  populateAssignSelects();
+  showToast(`🎓 ${lines.length} öğrenci eklendi.`);
+}
+
+function deleteStudent(stuId) {
+  state.students = state.students.filter(s => s.id !== stuId);
+  scheduleConfigSync();
+  renderStudentList();
+  renderClassesTab();
+  populateAssignSelects();
+}
+
+// ================= ADMIN TAB 4: RECORDS & EXCEL =================
+function renderRecordsTab() {
+  const thisWeek = getMondayOfWeek(toISODate(new Date()));
+  document.getElementById('statTotal').textContent = state.requests.length;
+  document.getElementById('statThisWeek').textContent = state.requests.filter(r => r.weekKey === thisWeek).length;
+  document.getElementById('statStudents').textContent = state.students.length;
+  document.getElementById('statTeachers').textContent = state.teachers.length;
+
+  const fClass = document.getElementById('filterClass');
+  const pC = fClass.value;
+  fClass.innerHTML = '<option value="">Tüm Sınıflar</option>' + state.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  fClass.value = pC;
+
+  const fSub = document.getElementById('filterSubject');
+  const pS = fSub.value;
+  fSub.innerHTML = '<option value="">Tüm Dersler</option>' + state.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+  fSub.value = pS;
+
+  const fTea = document.getElementById('filterTeacher');
+  const pT = fTea.value;
+  fTea.innerHTML = '<option value="">Tüm Öğretmenler</option>' + state.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  fTea.value = pT;
+
+  renderRecordsTable();
+}
+
+function getFilteredRequests() {
+  const cId = document.getElementById('filterClass')?.value || '';
+  const sub = document.getElementById('filterSubject')?.value || '';
+  const tId = document.getElementById('filterTeacher')?.value || '';
+  const q = (document.getElementById('filterSearch')?.value || '').trim().toLocaleLowerCase('tr');
+
+  return state.requests.filter(r => {
+    if (cId && r.classId !== cId) return false;
+    if (sub && r.subject !== sub) return false;
+    if (tId && r.teacherId !== tId) return false;
+    if (q && !r.studentName.toLocaleLowerCase('tr').includes(q)) return false;
+    return true;
+  });
+}
+
+function renderRecordsTable() {
+  const rows = getFilteredRequests();
+  const tbody = document.getElementById('recordsTableBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Gösterilecek soru çözüm kaydı bulunamadı.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.weekLabel}</td>
+      <td><strong>${formatDateTR(r.date)}</strong><br/><small style="color:#64748b">${r.dayName}</small></td>
+      <td><span class="chip chip-blue">${r.period}. Ders</span></td>
+      <td>${r.className}</td>
+      <td><strong>${r.studentName}</strong></td>
+      <td>${r.subject}</td>
+      <td>${r.teacherName}</td>
+      <td>${r.note || '-'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="deleteRequest('${r.id}')">Sil</button></td>
+    </tr>
+  `).join('');
+}
+
+function exportToExcel(filteredOnly) {
+  const data = filteredOnly ? getFilteredRequests() : state.requests;
+  if (data.length === 0) return showToast('⚠️ Dışa aktarılacak kayıt bulunmuyor.');
+
+  const rows = data.map((r, idx) => ({
+    'Sıra': idx + 1, 'Hafta': r.weekLabel, 'Tarih': formatDateTR(r.date), 'Gün': r.dayName,
+    'Ders Saati': `${r.period}. Ders`, 'Sınıf': r.className, 'Öğrenci Adı Soyadı': r.studentName,
+    'Ders': r.subject, 'Öğretmen': r.teacherName, 'Not / Konu': r.note || ''
+  }));
+
+  const groupMap = {};
+  data.forEach(r => {
+    const k = `${r.date}__${r.period}__${r.teacherId}`;
+    if (!groupMap[k]) {
+      groupMap[k] = {
+        date: formatDateTR(r.date), dayName: r.dayName, period: `${r.period}. Ders`,
+        teacherName: r.teacherName, subject: r.subject, students: []
+      };
+    }
+    groupMap[k].students.push(`${r.studentName} (${r.className})`);
+  });
+  const groupRows = Object.values(groupMap).map(g => ({
+    'Tarih': g.date, 'Gün': g.dayName, 'Ders Saati': g.period, 'Ders': g.subject,
+    'Öğretmen': g.teacherName, 'Öğrenci Sayısı': `${g.students.length}/${getMaxCap()}`,
+    'Öğrenciler': g.students.join(', ')
+  }));
+
+  const fileName = `Etut_Soru_Cozum_${toISODate(new Date())}`;
+
+  if (typeof XLSX !== 'undefined') {
+    const ws1 = XLSX.utils.json_to_sheet(rows);
+    ws1['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 10 }, { wch: 24 }, { wch: 16 }, { wch: 22 }, { wch: 28 }];
+    const ws2 = XLSX.utils.json_to_sheet(groupRows);
+    ws2['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 16 }, { wch: 22 }, { wch: 15 }, { wch: 60 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, 'Soru Çözüm Talepleri');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Öğretmen Grup Özeti');
+    XLSX.writeFile(wb, `${fileName}.xlsx`);
+    showToast('📊 2 sayfalı Excel (.xlsx) dosyası indirildi!');
+  } else {
+    const headers = Object.keys(rows[0]);
+    const csvLines = [headers.join(';'), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';'))];
+    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${fileName}.csv`;
+    a.click();
+    showToast('📊 Excel uyumlu CSV dosyası indirildi!');
+  }
+}
+
+// ================= BACKUP & RESTORE =================
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `etut_yedek_${toISODate(new Date())}.json`;
+  a.click();
+  showToast('💾 Yedek dosyası indirildi.');
+}
+
+function restoreBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.classes || !parsed.students || !parsed.teachers) throw new Error('Geçersiz dosya');
+      if (!parsed.maxStudentsPerSlot) parsed.maxStudentsPerSlot = 4;
+      state = parsed;
+      saveLocalState();
+      if (cloudUrl) {
+        const res = await cloudPost({ action: 'replaceFullState', state: state }, 'Yedek buluta yükleniyor...');
+        if (!res.ok) showToast('⚠️ Yerel yüklendi ama bulut hatası: ' + res.error);
+      }
+      populateAssignSelects();
+      rerenderActiveAdminTab();
+      showToast('✅ Yedek başarıyla geri yüklendi!');
+    } catch (err) {
+      showToast('❌ Geçersiz yedek dosyası.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+async function clearOnlyRequests() {
+  if (!confirm('Tüm soru çözüm talepleri silinecek (sınıflar, öğrenciler ve öğretmenler korunur). Emin misiniz?')) return;
+  if (cloudUrl) {
+    const res = await cloudPost({ action: 'clearRequests' }, 'Talepler buluttan temizleniyor...');
+    if (!res.ok) return showToast('❌ Hata: ' + res.error);
+  } else {
+    state.requests = [];
+    saveLocalState();
+  }
+  refreshAssignmentView();
+  renderRecordsTab();
+  showToast('🧹 Tüm talepler temizlendi.');
+}
+
+async function resetToDemo() {
+  if (!confirm('Tüm veriler silinip başlangıç örnek verilerine dönülecek. Emin misiniz?')) return;
+  state = createDefaultState();
+  saveLocalState();
+  if (cloudUrl) {
+    await cloudPost({ action: 'replaceFullState', state: state }, 'Örnek veriler buluta yazılıyor...');
+  }
+  populateAssignSelects();
+  rerenderActiveAdminTab();
+  showToast('🔄 Örnek verilere sıfırlandı.');
+}
+
+// ================= PWA INSTALL & SERVICE WORKER =================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installPwaBtn').style.display = 'inline-flex';
+});
+
+async function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const choice = await deferredPrompt.userChoice;
+  if (choice.outcome === 'accepted') {
+    document.getElementById('installPwaBtn').style.display = 'none';
+    showToast('📲 Uygulama cihazınıza kuruluyor!');
+  }
+  deferredPrompt = null;
+}
+
+// Init
+loadState();
+const todayStr = toISODate(new Date());
+document.getElementById('selDate').value = todayStr;
+document.getElementById('viewerDate').value = todayStr;
+
+initFromUrlParams();
+applyRoleUI();
+
+if (cloudUrl) {
+  syncFromCloud(false);
+  startAutoPolling();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && cloudUrl) syncFromCloud(false);
+});
+</script>
+</body>
+</html>
