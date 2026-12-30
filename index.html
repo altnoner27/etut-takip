@@ -383,6 +383,7 @@
     .viewer-only-flex { display: inline-flex; }
     body.admin-mode .viewer-only-flex { display: none; }
   </style>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body class="viewer-mode">
 
@@ -469,6 +470,11 @@
           <label class="field-label" for="viewerDate">İncelemek İstediğiniz Tarihi Seçin</label>
           <input type="date" id="viewerDate" onchange="onViewerDateChange()" />
         </div>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-primary" id="btnPush" onclick="enablePush()">🔔 Bildirimleri Aç</button>
+        <p id="pushStatus" style="font-size:12.5px; color:#64748b; margin:6px 0 0;">Size ders atandığında telefonunuza bildirim gelir.</p>
       </div>
 
       <div id="viewerTeacherScheduleList"></div>
@@ -862,7 +868,7 @@
 <script>
 // İSTEĞE BAĞLI: Google Apps Script (/exec) adresinizi tırnak içine yazarsanız
 // GitHub'a yüklediğinizde tüm cihazlar ekstra ?api= uzantısı olmadan otomatik bağlanır:
-const DEFAULT_CLOUD_URL = "";
+const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycby4CL8d91cIrYRQyFh8SJnI7dBRw0oqUZdYe-4_cHEQz1IEu3xvFvSzwsvZzj-D1f9zDQ/exec";
 
 const STORAGE_KEY = 'etut_merkezi_pwa_v2';
 const CLOUD_URL_KEY = 'etut_merkezi_cloud_api_url';
@@ -1541,6 +1547,7 @@ function onViewerDateChange() {
 function onViewerTeacherChange() {
   const tid = document.getElementById('viewerTeacherSelect').value;
   saveViewerPrefs({ teacherId: tid });
+  linkPushTeacher();
   renderViewerTeacherSchedule();
 }
 
@@ -2604,6 +2611,62 @@ async function resetToDemo() {
   populateAssignSelects();
   rerenderActiveAdminTab();
   showToast('🔄 Örnek verilere sıfırlandı.');
+}
+
+// ================= BİLDİRİM (ONESIGNAL) =================
+const ONESIGNAL_APP_ID = "c3b24760-d9fe-4b1c-805a-e3be0b05f16f"; // OneSignal'dan aldığınız App ID'yi tırnakların içine yazın
+
+let oneSignal = null;
+
+function setPushStatus(msg) {
+  document.getElementById('pushStatus').textContent = msg;
+}
+
+if (ONESIGNAL_APP_ID) {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function (os) {
+    const base = new URL('./', window.location.href).pathname; // GitHub Pages alt klasörü için
+    try {
+      await os.init({
+        appId: ONESIGNAL_APP_ID,
+        serviceWorkerPath: base.slice(1) + 'push/onesignal/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: base + 'push/onesignal/' }
+      });
+      oneSignal = os;
+      await linkPushTeacher();
+    } catch (e) {
+      setPushStatus('❌ Bildirim servisi başlatılamadı: ' + e.message);
+    }
+  });
+}
+
+// Bu telefonu seçili öğretmene bağlar
+async function linkPushTeacher() {
+  const tid = lockedTeacherId || document.getElementById('viewerTeacherSelect').value;
+  if (!oneSignal || !tid || !oneSignal.User.PushSubscription.optedIn) return;
+  await oneSignal.login(tid);
+  const t = state.teachers.find(x => x.id === tid);
+  setPushStatus('✅ Bildirimler açık: ' + (t ? t.name : 'seçili öğretmen'));
+  document.getElementById('btnPush').style.display = 'none';
+}
+
+async function enablePush() {
+  if (!ONESIGNAL_APP_ID) return setPushStatus('⚠️ Bildirim ayarı henüz yapılmamış (OneSignal App ID boş).');
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const installed = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !installed) {
+    return setPushStatus('📲 iPhone: Safari\'de Paylaş → "Ana Ekrana Ekle" yapın, uygulamayı ana ekrandaki simgeden açıp tekrar deneyin.');
+  }
+  if (!oneSignal) return setPushStatus('⏳ Bildirim servisi yükleniyor, birkaç saniye sonra tekrar deneyin.');
+  try {
+    await oneSignal.User.PushSubscription.optIn();
+    if (!oneSignal.User.PushSubscription.optedIn) {
+      return setPushStatus('❌ İzin verilmedi. Telefon ayarlarından bildirim iznini açın.');
+    }
+    await linkPushTeacher();
+  } catch (e) {
+    setPushStatus('❌ Bildirim açılamadı: ' + e.message);
+  }
 }
 
 // ================= PWA INSTALL & SERVICE WORKER =================

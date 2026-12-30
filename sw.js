@@ -1,4 +1,4 @@
-const CACHE_NAME = 'etut-takip-v5-github';
+const CACHE_NAME = 'etut-takip-v6-bildirim';
 const ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.hostname.includes('google.com') || url.hostname.includes('googleusercontent.com')) {
+  if (url.hostname.includes('google.com') || url.hostname.includes('googleusercontent.com') || url.hostname.includes('onesignal.com')) {
     return;
   }
   event.respondWith(
